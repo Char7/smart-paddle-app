@@ -1,0 +1,54 @@
+/* Service worker: cache-first, ใช้งานออฟไลน์ได้
+ * เปลี่ยนค่า CACHE ทุกครั้งที่แก้ไฟล์แอป (ดู webapp/README.md) */
+var CACHE = "smart-paddle-v4";
+var FILES = [
+  "./",
+  "index.html",
+  "style.css",
+  "app.js",
+  "stream.js",
+  "predict.js",
+  "ble.js",
+  "live_segmenter.js",
+  "coach.js",
+  "voice.js",
+  "cloud.js",
+  "model.json",
+  "coach_rules.json",
+  "manifest.webmanifest",
+  "icons/icon-192.png",
+  "icons/icon-512.png"
+];
+var NO_CACHE_HOSTS = ["script.google.com", "script.googleusercontent.com"];
+
+self.addEventListener("install", function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: "reload" }); })); }).then(function () { return self.skipWaiting(); }));
+});
+
+self.addEventListener("activate", function (e) {
+  e.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+
+self.addEventListener("fetch", function (e) {
+  var req = e.request;
+  if (req.method !== "GET") return;
+  var url = new URL(req.url);
+  if (NO_CACHE_HOSTS.indexOf(url.hostname) !== -1) return; // Apps Script: ผ่านตรง ไม่ cache
+  if (url.origin !== self.location.origin) return;
+  if (req.mode === "navigate") { // เช่น /?replay=... -> ใช้ index.html ที่ cache ไว้
+    e.respondWith(caches.match("index.html").then(function (hit) { return hit || fetch(req); }));
+    return;
+  }
+  e.respondWith(caches.match(req).then(function (hit) {
+    if (hit) return hit;
+    return fetch(req).then(function (res) {
+      if (res && res.ok && url.pathname.indexOf("/tests/fixtures/") !== -1) { // runtime cache เฉพาะไฟล์ replay
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    });
+  }));
+});

@@ -1,0 +1,18 @@
+* { box-sizing: border-box; }
+body { font-family: "Sarabun", "Noto Sans Thai", system-ui, sans-serif; margin: 0 auto; max-width: 640px; padding: 12px; line-height: 1.5; color: #1a1a1a; background: #f6f7f9; }
+header h1 { font-size: 1.4rem; margin: 0; }
+.sub { margin: 0 0 8px; color: #555; }
+.badge { background: #e67e22; color: #fff; font-size: .75rem; padding: 2px 8px; border-radius: 10px; vertical-align: middle; }
+section { background: #fff; border-radius: 10px; padding: 12px; margin: 10px 0; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+h2 { font-size: 1.05rem; margin: 0 0 8px; }
+button { font: inherit; padding: 10px 16px; margin: 4px 4px 4px 0; border: 0; border-radius: 8px; background: #1565c0; color: #fff; min-height: 44px; }
+select, input[type=url] { font: inherit; padding: 8px; min-height: 40px; }
+label { display: block; margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #eee; }
+#lastTech { font-size: 1.6rem; }
+pre { white-space: pre-wrap; }
+footer { text-align: center; color: #666; margin: 12px 0; }
+.warn { background: #fff3cd; border: 1px solid #e6c200; border-radius: 8px; padding: 8px; white-space: pre-wrap; }
+[hidden] { display: none !important; }
+button:disabled { background: #9aa5b1; }

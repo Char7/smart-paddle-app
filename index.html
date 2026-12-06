@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ไม้ปิงปองอัจฉริยะ (ต้นแบบ)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d32f2f">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>ไม้ปิงปองอัจฉริยะ <span class="badge">ต้นแบบ</span></h1>
+  <p class="sub">โมเดล: <span id="modelVer">-</span></p>
+</header>
+
+<section id="secConnect">
+  <h2>เชื่อมต่อไม้</h2>
+  <button id="btnConnect" type="button" disabled>เชื่อมต่อบลูทูธ</button>
+  <p id="bleMsg" class="warn" hidden></p>
+  <p>สถานะ: <span id="connStatus">ยังไม่เชื่อมต่อ</span></p>
+  <p>อัตราข้อมูล: <span id="rate">0</span> ตัวอย่าง/วินาที | แบตเตอรี่: <span id="batt">-</span> | แพ็กเก็ตหาย: <span id="lost">0</span></p>
+</section>
+
+<section id="secPlayer">
+  <h2>ผู้ตี</h2>
+  <label>รหัสผู้ตี
+    <select id="player">
+      <option value="p1">p1</option><option value="p2">p2</option><option value="p3">p3</option>
+      <option value="p4">p4</option><option value="p5">p5</option><option value="p6">p6</option>
+      <option value="p7">p7</option><option value="p8">p8</option><option value="p9">p9</option>
+    </select>
+  </label>
+  <label>ท่าที่กำลังฝึก
+    <select id="target">
+      <option value="">ไม่ระบุ</option>
+      <option value="topspin">topspin</option>
+      <option value="push">push</option>
+      <option value="block">block</option>
+      <option value="flick">flick</option>
+      <option value="attack">attack</option>
+    </select>
+  </label>
+</section>
+
+<section id="secLive">
+  <h2>ช็อตล่าสุด</h2>
+  <p>ท่า: <strong id="lastTech">-</strong> (ความมั่นใจ <span id="lastConf">-</span>)</p>
+  <p>แรง: <span id="lastPower">-</span></p>
+  <p id="lastMsg">รอการตีลูกแรก</p>
+  <p id="voiceMsg" class="warn" hidden></p>
+</section>
+
+<section id="secList">
+  <h2>รายการช็อต</h2>
+  <table id="tbl">
+    <thead><tr><th>ลำดับ</th><th>ท่า</th><th>ความมั่นใจ</th><th>แรง</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<section id="secSession">
+  <h2>เซสชัน</h2>
+  <button id="btnSummary" type="button">สรุปผล</button>
+  <button id="btnExport" type="button">ส่งออกไฟล์</button>
+  <button id="btnReset" type="button">เริ่มใหม่</button>
+  <pre id="summaryText"></pre>
+</section>
+
+<section id="secSettings">
+  <h2>ตั้งค่า</h2>
+  <label><input type="checkbox" id="mute"> ปิดเสียงพูด</label>
+  <label><input type="checkbox" id="cloudOn"> ส่งข้อมูลขึ้นคลาวด์</label>
+  <label>ที่อยู่คลาวด์ <input type="url" id="cloudUrl" placeholder="https://"></label>
+  <p>การปรับแกน: <span id="calStatus">กำลังโหลด...</span></p>
+</section>
+
+<footer><small>ต้นแบบ - ผลลัพธ์เป็นข้อเสนอแนะเบื้องต้น ไม่ใช่คำตัดสิน</small></footer>
+
+<script src="stream.js"></script>
+<script src="predict.js"></script>
+<script src="ble.js"></script>
+<script src="live_segmenter.js"></script>
+<script src="coach.js"></script>
+<script src="voice.js"></script>
+<script src="cloud.js"></script>
+<script src="app.js"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {}); });
+}
+</script>
+</body>
+</html>
