@@ -1,84 +1,229 @@
-// App wiring: BLE rows (or ?replay=<fixture>) -> LiveSegmenter -> RandomForest -> Thai advice -> speech.
-// Pure helpers (csvEscape, buildCsv, localSummaryText) are exported for Node tests.
-var CSV_HEADER = "index,time_s,player,target,predicted,confidence,gyro_peak_dps,acc_peak_g,advice";
+// App wiring (practice mode): BLE rows (or ?replay=<fixture>) -> LiveSegmenter -> RandomForest -> Practice.Session
+// -> live score, tick sound, summary (spoken only on tap). Pure helpers (csvEscape, buildCsv) are exported for Node tests.
+var CSV_HEADER = "index,time_s,player,target,predicted,confidence,gyro_peak_dps,acc_peak_g,p_target,correct,form";
 
 function csvEscape(v) {
   var s = String(v === null || v === undefined ? "" : v);
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
-function buildCsv(strokes) {
+// records: counted swings of one finished session (Practice.Session items + player, target).
+function buildCsv(records) {
   var lines = [CSV_HEADER];
-  strokes.forEach(function (s) {
-    lines.push([s.index, s.timeS.toFixed(2), s.player, s.target || "", s.tech, s.conf.toFixed(2),
-      s.gyroPeak.toFixed(1), s.accPeak.toFixed(2), s.advice].map(csvEscape).join(","));
+  records.forEach(function (r) {
+    lines.push([r.index, r.timeS.toFixed(2), r.player, r.target || "", r.tech || "", r.conf.toFixed(2),
+      r.gyroPeak.toFixed(1), r.accPeak.toFixed(2), r.pTarget.toFixed(3), r.correct ? 1 : 0,
+      r.form.toFixed(1)].map(csvEscape).join(","));
   });
   return lines.join("\r\n") + "\r\n";
 }
 
-// Local (Edge) summary: counts per technique and mean power (gyro peak). No network.
-function localSummaryText(stats, names) {
-  if (!stats.n) return "ยังไม่มีข้อมูลช็อต";
-  var out = ["ทั้งหมด " + stats.n + " ช็อต"];
-  Object.keys(stats.byTech).forEach(function (t) {
-    var g = stats.byTech[t].gyro, m = g.reduce(function (a, b) { return a + b; }, 0) / g.length;
-    out.push((names[t] || t) + ": " + g.length + " ครั้ง แรงเฉลี่ย " + Math.round(m) + " องศา/วินาที");
-  });
-  return out.join("\n");
-}
-
-if (typeof module !== "undefined") module.exports = { CSV_HEADER: CSV_HEADER, csvEscape: csvEscape, buildCsv: buildCsv, localSummaryText: localSummaryText };
+if (typeof module !== "undefined") module.exports = { CSV_HEADER: CSV_HEADER, csvEscape: csvEscape, buildCsv: buildCsv };
 
 if (typeof document !== "undefined") (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var NO_BLE_MSG = "เบราว์เซอร์นี้ใช้บลูทูธไม่ได้ ใช้ Chrome บน Android หรือแอป Bluefy บน iPhone";
   var NO_THAI_VOICE_MSG = "เครื่องนี้ไม่มีเสียงภาษาไทย: ตั้งค่า > ภาษา > เอาต์พุตการอ่านออกเสียง > ติดตั้งภาษาไทย";
+  var TREND_TEXT = { up: "▲", down: "▼", flat: "●" };
+  var LIVE_BARS = 10;
 
-  var state = window.__app = { model: null, stats: null, strokes: [], lost: 0, resets: 0 };
-  var rules = null, R = null, seg = null, ble = null, voice = null, voiceInited = false;
-  var lostBase = 0, rowTimes = [], startMs = Date.now(), replayTimer = null;
+  // phase: pick -> practice -> draining -> summary
+  var state = window.__app = {
+    model: null, stats: null, session: null, target: null, phase: "pick",
+    connected: false, replaying: false, replayPending: false, demo: false, replayFile: null, replayDone: false,
+    lost: 0, resets: 0, ticks: [], records: []
+  };
+  var rules = null, R = null, seg = null, ble = null, voice = null, voicePromise = null;
+  var tick = new Tick();
+  var lostBase = 0, rowTimes = [], startMs = 0, stopMs = 0, replayTimer = null, drainTimer = null;
+  var speakingUtter = null, lastUtter = null;
 
-  function resetSession() {
-    state.stats = new Coach.SessionStats(rules ? rules.low_conf : 0.45);
-    state.strokes = [];
-    seg = new LiveSegmenter();
-    $("tbl").querySelector("tbody").innerHTML = "";
-    $("lastTech").textContent = "-"; $("lastConf").textContent = "-"; $("lastPower").textContent = "-";
-    $("lastMsg").textContent = "รอการตีลูกแรก"; $("summaryText").textContent = "";
-    startMs = Date.now();
-    lostBase = 0; state.lost = 0; $("lost").textContent = 0;
-    if (ble) ble.counter = new PacketCounter();
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* ignore */ } }
+
+  function streamNow() { return (seg.base + seg.gk) / seg.fs; }
+  function techName(t) { return (rules.card_names && rules.card_names[t]) || rules.names[t] || t; }
+
+  // ---------- connection status ----------
+  function setConn(text, st) {
+    $("connStatus").textContent = text;
+    $("connStatus").setAttribute("data-state", st);
   }
 
-  function setVoiceMsg(msg) {
-    var el = $("voiceMsg");
-    el.textContent = msg || ""; el.hidden = !msg;
+  // ---------- screens ----------
+  function show(phaseScreen) {
+    ["scrPick", "scrPractice", "scrSummary"].forEach(function (id) { $(id).hidden = (id !== phaseScreen); });
+    updateBadge();
+    window.scrollTo(0, 0);
+  }
+
+  // Demo badge (in the sticky top bar): shown only while the session on screen came from recorded data.
+  function updateBadge() {
+    $("demoBadge").hidden = !(state.demo && state.phase !== "pick");
+  }
+
+  function updateStart() {
+    var canData = state.connected || state.replaying;
+    var ok = state.phase === "pick" && canData && !!state.target && !state.replayPending;
+    $("btnStart").disabled = !ok;
+    var hint;
+    if (state.replayPending) hint = "กำลังโหลดข้อมูลสาธิต...";
+    else if (ok) hint = "พร้อมแล้ว กดเริ่มฝึกได้เลย";
+    else if (!canData && !state.target) hint = "เชื่อมต่อไม้และเลือกท่าก่อน จึงจะเริ่มฝึกได้";
+    else if (!canData) hint = "เชื่อมต่อไม้ก่อน จึงจะเริ่มฝึกได้";
+    else hint = "เลือกท่าที่จะฝึกก่อน";
+    $("startHint").textContent = hint;
+  }
+
+  // ---------- cards ----------
+  function buildCards() {
+    var box = $("cards");
+    box.innerHTML = "";
+    Practice.ALLOWED.forEach(function (t) {
+      var b = document.createElement("button");
+      b.className = "card"; b.type = "button";
+      b.setAttribute("data-tech", t); b.setAttribute("aria-pressed", "false");
+      var img = document.createElement("img");
+      img.className = "card-img"; img.src = rules.card_img[t]; img.alt = ""; img.width = 240; img.height = 160;
+      var body = document.createElement("span"); body.className = "card-body";
+      [["card-name", techName(t)], ["card-en", t], ["card-desc", (rules.card_desc && rules.card_desc[t]) || ""]].forEach(function (p) {
+        var s = document.createElement("span"); s.className = p[0]; s.textContent = p[1]; body.appendChild(s);
+      });
+      b.appendChild(img); b.appendChild(body);
+      b.addEventListener("click", function () { selectTech(t); });
+      box.appendChild(b);
+    });
+  }
+
+  function selectTech(t) {
+    state.target = t;
+    var cards = $("cards").querySelectorAll(".card");
+    for (var i = 0; i < cards.length; i++) cards[i].setAttribute("aria-pressed", cards[i].getAttribute("data-tech") === t ? "true" : "false");
+    updateStart();
+  }
+
+  // ---------- bars ----------
+  function fillBars(el, items) {
+    el.innerHTML = "";
+    el.style.setProperty("--gap", items.length > 30 ? "1px" : (items.length > 16 ? "2px" : "4px")); // many swings must still fit
+    items.forEach(function (r) {
+      var s = document.createElement("span");
+      s.className = "bar" + (r.correct ? " bar-ok" : "");
+      s.style.setProperty("--v", Math.round(r.form));
+      s.title = Math.round(r.form) + "";
+      el.appendChild(s);
+    });
+  }
+
+  function setRing(el, n) { el.closest(".ring").style.setProperty("--score", n); }
+
+  // ---------- practice ----------
+  function startPractice() {
+    if (state.phase !== "pick" && state.phase !== "summary") return; // Start twice is ignored
+    if (!state.target || !(state.connected || state.replaying) || state.replayPending) return;
+    stopSpeech();
+    state.demo = state.replaying; // a live session hides the demo badge again
+    state.rowsDone = false;
+    $("btnCloud").disabled = false; // a slow cloud reply of the previous run must not leave it stuck
+    tick.unlock(); // inside the tap (or replay start): browsers allow audio only after a gesture
+    var t = state.target;
+    state.session = new Practice.Session(t, rules);
+    state.session.start(streamNow());
+    state.stats = new Coach.SessionStats(rules.low_conf);
+    state.records = [];
+    state.phase = "practice";
+    updateBadge();
+    startMs = Date.now(); stopMs = 0;
+    $("pTechImg").src = rules.card_img[t];
+    $("pTechName").textContent = techName(t);
+    $("liveScore").textContent = "-"; setRing($("liveScore"), 0);
+    $("liveTrend").textContent = TREND_TEXT.flat; $("liveTrend").setAttribute("data-dir", "flat");
+    $("pCount").textContent = "0"; $("pCorrect").textContent = "0";
+    $("barRow").innerHTML = "";
+    $("lastTech").textContent = "-"; $("lastPower").textContent = "-";
+    $("reconnectBar").hidden = state.connected || state.replaying;
+    $("btnStop").disabled = false; $("btnStop").textContent = "หยุด";
+    $("sysIgnored").textContent = "0";
+    show("scrPractice");
+    updateStart();
   }
 
   function onStroke(stroke) {
+    var s = state.session;
+    if (!s || (state.phase !== "practice" && state.phase !== "draining")) return;
     var res = Coach.classify(state.model, stroke, R);
-    var player = $("player").value, target = $("target").value;
-    var advice, tech = res.tech;
-    if (tech === null) { $("lastMsg").textContent = "ยังดูไม่ออกว่าเป็นท่าไหน ลองสวิงให้เต็มวงอีกครั้ง"; return; }
-    advice = Coach.adviceFor({ tech: tech, conf: res.conf, gyroPeak: stroke.gyroPeak }, state.stats, target, rules);
-    state.stats.add({ tech: tech, conf: res.conf, gyroPeak: stroke.gyroPeak, accPeak: stroke.accPeak });
-    var rec = { index: state.strokes.length + 1, timeS: stroke.tS, player: player, target: target, tech: tech,
-      conf: res.conf, gyroPeak: stroke.gyroPeak, accPeak: stroke.accPeak, advice: advice };
-    state.strokes.push(rec);
-    var name = rules.names[tech] || tech;
-    $("lastTech").textContent = name;
-    $("lastConf").textContent = Math.round(res.conf * 100) + "%";
-    $("lastPower").textContent = Math.round(stroke.gyroPeak) + " องศา/วินาที";
-    $("lastMsg").textContent = advice;
-    var tr = document.createElement("tr");
-    [rec.index, name, Math.round(res.conf * 100) + "%", Math.round(stroke.gyroPeak)].forEach(function (v) {
-      var td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
-    });
-    var tb = $("tbl").querySelector("tbody"); tb.insertBefore(tr, tb.firstChild);
-    if (voice) voice.say(advice);
+    var before = s.ignored;
+    var rec = s.consider(stroke, res, state.model);
+    if (s.ignored !== before) $("sysIgnored").textContent = s.ignored;
+    if (!rec) return;
+    state.stats.add({ tech: rec.tech, conf: rec.conf, gyroPeak: rec.gyroPeak, accPeak: rec.accPeak });
+    var items = s.items, cfg = rules.score;
+    var live = Practice.liveScore(items, cfg), dir = Practice.trendOf(items, cfg);
+    $("liveScore").textContent = live; setRing($("liveScore"), live);
+    $("liveTrend").textContent = TREND_TEXT[dir]; $("liveTrend").setAttribute("data-dir", dir);
+    $("pCount").textContent = items.length;
+    $("pCorrect").textContent = items.filter(function (r) { return r.correct; }).length;
+    $("lastTech").textContent = rec.tech ? techName(rec.tech) : "-";
+    $("lastPower").textContent = Math.round(rec.gyroPeak) + " องศา/วินาที";
+    fillBars($("barRow"), items.slice(-LIVE_BARS));
+    state.ticks.push(rec.correct);
+    tick.beep(rec.correct);
   }
 
+  function stopPractice() {
+    if (state.phase !== "practice") return; // Stop twice is ignored
+    state.phase = "draining";
+    stopMs = Date.now();
+    state.session.stop(streamNow());
+    $("btnStop").disabled = true; $("btnStop").textContent = "กำลังสรุปผล...";
+    // Keep feeding rows: swings whose peak is before stopT are still accepted for drain_s seconds of STREAM time.
+    // Wall-clock cap 2 x drain_s covers a stalled BLE link (stream time stops advancing); finishPractice runs once.
+    var drainS = rules.swing_gate.drain_s, stopT = state.session.stopT, t0 = Date.now();
+    drainTimer = setInterval(function () {
+      if (state.phase !== "draining") { clearInterval(drainTimer); drainTimer = null; return; }
+      if (state.rowsDone || streamNow() >= stopT + drainS || Date.now() - t0 >= 2 * drainS * 1000) finishPractice();
+    }, 50);
+  }
+
+  function finishPractice() {
+    if (state.phase !== "draining") return;
+    clearInterval(drainTimer); drainTimer = null;
+    // Stop pressed by hand mid-replay: rows kept coming during the drain (as live), now end the replay
+    if (state.replaying && state.cancelReplay) state.cancelReplay();
+    state.phase = "summary";
+    var s = state.session, player = state.demo ? "p2" : $("player").value; // recorded demo data is p2's
+    state.player = player;
+    $("btnCloud").disabled = false;
+    state.records = s.items.map(function (r) {
+      return Object.assign({}, r, { player: player, target: s.target });
+    });
+    var st = state.summaryStats = Practice.sessionStats(s.items, rules.score);
+    $("sScore").textContent = st.n ? st.score : "-"; setRing($("sScore"), st.n ? st.score : 0);
+    $("sCorrect").textContent = st.correct + "/" + st.n;
+    $("sForm").textContent = st.form === null ? "-" : Math.round(st.form);
+    $("sCons").textContent = st.consistency === null ? "-" : Math.round(st.consistency);
+    $("sPower").textContent = st.gyroMean === null ? "-" : Math.round(st.gyroMean) + " °/วิ"; // narrow tile: short unit
+    if (st.n) fillBars($("sBars"), s.items);
+    else $("sBars").innerHTML = '<p class="empty">ไม่มีสวิงที่นับได้ ลองสวิงให้เต็มวงและเร็วขึ้นอีกนิด แล้วฝึกอีกครั้ง</p>';
+    state.summaryText = Practice.summaryParts(st, s.target, rules).text;
+    $("sText").textContent = state.summaryText;
+    setSpeakLabel(false);
+    updateCloudBtn();
+    $("reconnectBar").hidden = true;
+    show("scrSummary");
+    updateStart();
+  }
+
+  function goPick() {
+    if (state.phase === "practice" || state.phase === "draining") return;
+    stopSpeech();
+    state.phase = "pick";
+    show("scrPick");
+    updateStart();
+  }
+
+  // ---------- rows ----------
   function feedRows(rows) {
     var now = Date.now();
     for (var i = 0; i < rows.length; i++) {
@@ -89,29 +234,96 @@ if (typeof document !== "undefined") (function () {
     state.resets = seg.resets;
     if (ble) { state.lost = lostBase + ble.counter.lost; $("lost").textContent = state.lost; }
   }
+  state.feedRows = feedRows;
 
   setInterval(function () {
     var now = Date.now();
     while (rowTimes.length && now - rowTimes[0] > 2000) rowTimes.shift();
-    $("rate").textContent = Math.round(rowTimes.length / 2);
+    var r = Math.round(rowTimes.length / 2);
+    $("rate").textContent = r; $("sysRate").textContent = r;
   }, 500);
 
-  async function initVoice(prime) {
-    if (voiceInited) return;
-    voiceInited = true;
-    if (prime && window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") {
-      try { var u0 = new SpeechSynthesisUtterance(" "); u0.volume = 0; window.speechSynthesis.speak(u0); } catch (_) { /* ignore */ }
-    }
-    voice = new Voice();
-    voice.onLate = function () { setVoiceMsg(""); }; // เสียงไทยโหลดช้ากว่า 2 วินาที: ล้างข้อความเตือน และพูดได้ตั้งแต่ตอนนี้
-    voice.setMuted($("mute").checked);
-    var r = await voice.init();
-    if (r.ok && prime) voice.say("เชื่อมต่อแล้ว");
-    if (!r.ok) {
-      setVoiceMsg(r.message || NO_THAI_VOICE_MSG);
-    }
+  // ---------- voice (only "เชื่อมต่อแล้ว" on connect and the summary on tap) ----------
+  function makeUtterance(text) {
+    var u = (typeof SpeechSynthesisUtterance !== "undefined") ? new SpeechSynthesisUtterance(text) : { text: text };
+    var end = function () { if (speakingUtter === u) { speakingUtter = null; setSpeakLabel(false); } };
+    u.onend = end; u.onerror = end;
+    lastUtter = u;
+    return u;
   }
 
+  // Must be called synchronously inside a tap: primes iOS speech with a silent utterance.
+  function initVoice(sayConnected) {
+    if (voicePromise) return voicePromise;
+    if (window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") {
+      try { var u0 = new SpeechSynthesisUtterance(" "); u0.volume = 0; window.speechSynthesis.speak(u0); } catch (_) { /* ignore */ }
+    }
+    voice = new Voice(undefined, { makeUtterance: makeUtterance });
+    voicePromise = voice.init().then(function (r) {
+      if (r.ok && sayConnected) voice.say("เชื่อมต่อแล้ว");
+      return r;
+    });
+    return voicePromise;
+  }
+
+  function setSpeakLabel(speaking) {
+    var b = $("btnSpeak"), nodes = b.childNodes;
+    for (var i = nodes.length - 1; i >= 0; i--) {
+      if (nodes[i].nodeType === 3 && nodes[i].textContent.trim()) {
+        nodes[i].textContent = speaking ? " หยุดเสียง " : " ฟังสรุปเสียง ";
+        break;
+      }
+    }
+    b.setAttribute("aria-pressed", speaking ? "true" : "false");
+  }
+
+  function stopSpeech() {
+    if (speakingUtter && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (_) { /* ignore */ } }
+    speakingUtter = null;
+    setSpeakLabel(false);
+  }
+
+  function speakSummary() {
+    if (speakingUtter) { stopSpeech(); return; }
+    var text = state.summaryText;
+    if (!text) return;
+    $("sText").textContent = text; // text is always shown, voice or not
+    function say() {
+      if (voice && voice.ok && voice.say(text)) { speakingUtter = lastUtter; setSpeakLabel(true); return; }
+      $("sText").textContent = text + "\n\n" + NO_THAI_VOICE_MSG;
+    }
+    if (voice && voice.ok) { say(); return; } // synchronous inside the tap (iOS)
+    initVoice(false).then(say);
+  }
+
+  // ---------- cloud (optional) ----------
+  var CLOUD_URL_KEY = "smartpaddle.cloudUrl", CLOUD_ON_KEY = "smartpaddle.cloudOn", TICK_ON_KEY = "smartpaddle.tickOn";
+  var CLOUD_REASON = {
+    offline: "ไม่มีอินเทอร์เน็ต", timeout: "คลาวด์ตอบช้าเกินไป", http: "ติดต่อคลาวด์ไม่ได้",
+    bad_reply: "คลาวด์ตอบกลับไม่ถูกต้อง", daily_limit: "ใช้ครบโควตาวันนี้แล้ว", no_url: "ยังไม่ได้ใส่ที่อยู่คลาวด์"
+  };
+
+  function updateCloudBtn() {
+    var n = state.session ? state.session.items.length : 0;
+    $("btnCloud").hidden = !($("cloudOn").checked && $("cloudUrl").value.trim() && n > 0 && state.phase === "summary");
+  }
+
+  async function askCloud() {
+    var url = $("cloudUrl").value.trim();
+    if (!url || !state.stats || !state.stats.n) return;
+    var base = state.summaryText, mine = state.session;
+    $("btnCloud").disabled = true;
+    $("sText").textContent = base + "\n\nกำลังขอคำแนะนำจาก AI...";
+    var dur = Math.round(((stopMs || Date.now()) - startMs) / 1000);
+    var payload = state.stats.summary(state.player || $("player").value, dur, state.model.version);
+    var r = await requestSummary(url, payload);
+    if (state.session !== mine || state.phase !== "summary") return; // stale reply: a newer run owns the screen
+    $("btnCloud").disabled = false;
+    if (r.ok) $("sText").textContent = base + "\n\nคำแนะนำจาก AI:\n" + r.text;
+    else $("sText").textContent = base + "\n\nขอคำแนะนำจาก AI ไม่ได้ตอนนี้ (" + (CLOUD_REASON[r.reason] || r.reason) + ")";
+  }
+
+  // ---------- BLE ----------
   function onInfo(text) {
     var p = parseInfoText(text);
     if (p.battPct !== undefined) $("batt").textContent = p.battPct + "%" + (p.battMv !== undefined ? " (" + p.battMv + " mV)" : "");
@@ -119,62 +331,126 @@ if (typeof document !== "undefined") (function () {
   }
 
   async function connect() {
-    if (!PaddleBLE.isSupported()) { $("connStatus").textContent = NO_BLE_MSG; return; }
+    if (!PaddleBLE.isSupported()) { setConn(NO_BLE_MSG, "off"); return; }
     if ($("btnConnect").disabled) return;
-    $("btnConnect").disabled = true;
-    initVoice(true); // started synchronously inside the click = user gesture; primes speech once voices load
+    $("btnConnect").disabled = true; $("btnReconnect").disabled = true;
+    initVoice(true); // synchronously inside the click = user gesture; says "เชื่อมต่อแล้ว" once voices load
     if (ble) { lostBase += ble.counter.lost; try { ble.disconnect(); } catch (_) { /* ignore */ } }
     var mine = ble = new PaddleBLE();
-    $("connStatus").textContent = "กำลังเชื่อมต่อ...";
+    setConn("กำลังเชื่อมต่อ...", "busy");
     try {
-      await mine.connect(function (rows) { if (ble === mine) feedRows(rows); }, onInfo, function () {
+      await mine.connect(function (rows) { if (ble === mine && !state.replaying) feedRows(rows); }, onInfo, function () {
         if (ble !== mine) return;
-        $("connStatus").textContent = "หลุดการเชื่อมต่อ กดเชื่อมต่อใหม่";
-        $("btnConnect").disabled = false;
+        state.connected = false;
+        setConn("หลุดการเชื่อมต่อ กดเชื่อมต่อใหม่", "off");
+        $("btnConnect").disabled = false; $("btnReconnect").disabled = false;
+        if (state.phase === "practice" || state.phase === "draining") $("reconnectBar").hidden = false; // session is kept
+        updateStart();
       });
-      $("connStatus").textContent = "เชื่อมต่อแล้ว";
+      state.connected = true;
+      setConn("เชื่อมต่อแล้ว", "on");
+      $("reconnectBar").hidden = true;
+      $("btnReconnect").disabled = false;
     } catch (e) {
       console.error("BLE connect failed:", e);
       try { mine.disconnect(); } catch (_) { /* ignore */ }
       if (ble === mine) { lostBase += mine.counter.lost; ble = null; }
-      $("connStatus").textContent = "ยกเลิกการเชื่อมต่อ หรือไม่พบไม้ ลองกดเชื่อมต่อใหม่";
-      $("btnConnect").disabled = false;
+      state.connected = false;
+      setConn("ยกเลิกการเชื่อมต่อ หรือไม่พบไม้ ลองกดเชื่อมต่อใหม่", "off");
+      $("btnConnect").disabled = false; $("btnReconnect").disabled = false;
     }
+    updateStart();
   }
 
-  function startReplay(name) {
-    if (!/^[A-Za-z0-9_.-]+\.json$/.test(name)) { $("connStatus").textContent = "ชื่อไฟล์ replay ไม่ถูกต้อง"; return; }
-    $("btnConnect").disabled = true;
-    $("connStatus").textContent = "โหมดเล่นซ้ำ: " + name;
-    fetch("tests/fixtures/" + name).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }).then(function (fx) {
+  // ---------- replay (?replay=<file>; Task 6 wraps it as the demo) ----------
+  function fetchJson(url) {
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+
+  // After a replay ends, is cancelled or fails: a paddle that is still connected keeps its green status and its
+  // (disabled) Connect button, so a tap cannot drop the working link.
+  function replayEndedUi(text) {
+    if (state.connected) { setConn("เชื่อมต่อแล้ว", "on"); return; }
+    setConn(text, "off");
+    if (PaddleBLE.isSupported()) $("btnConnect").disabled = false;
+  }
+
+  function runReplay(file) {
+    if (!/^[A-Za-z0-9_.-]+\.json$/.test(file)) { setConn("ชื่อไฟล์ replay ไม่ถูกต้อง", "off"); return Promise.resolve(false); }
+    var m = /^stream_([a-z]+)_/.exec(file);
+    if (!m || Practice.ALLOWED.indexOf(m[1]) < 0) { setConn("ชื่อไฟล์ replay ไม่บอกท่าที่ฝึก", "off"); return Promise.resolve(false); }
+    if (state.replaying || state.phase === "practice" || state.phase === "draining") return Promise.resolve(false);
+    // Synchronously, before the fetch: when called from a tap (btnAgain, demo button) this is still inside the
+    // user gesture, so iOS lets the AudioContext start. startPractice() runs after the fetch, outside the gesture.
+    tick.unlock();
+    state.replaying = true; state.replayPending = true; state.replayFile = file; state.replayDone = false;
+    updateStart(); // Start stays disabled until the file is loaded and the session really starts
+    setConn("เล่นซ้ำข้อมูลบันทึก", "busy");
+    $("btnConnect").disabled = true; // no live rows mixed into the replay
+    return fetchJson("demo/" + file).catch(function () { return fetchJson("tests/fixtures/" + file); }).then(function (fx) {
       var rows = fx.rows.slice(), last = rows[rows.length - 1];
       for (var k = 1; k <= 100; k++) { // flush: 1 s of rest so the last swing is confirmed
         rows.push([(last[0] + k * 10000) % 4294967296, (last[1] + k) % 65536, 0, 0, 1, 0, 0, 0]);
       }
+      state.replayPending = false;
+      if (state.phase !== "pick") goPick();
+      selectTech(m[1]);
+      startPractice();
       var pos = 0;
-      replayTimer = setInterval(function () {
+      state.replayRows = rows; // for tests: lets a throttled page be driven by hand
+      state.cancelReplay = function () { // manual Stop mid-replay: no more recorded rows after the drain
+        pos = rows.length;
+        clearInterval(replayTimer); replayTimer = null;
+        state.replaying = false;
+        replayEndedUi("หยุดเล่นซ้ำแล้ว");
+      };
+      state.replayStep = function () {
+        if (pos >= rows.length) return false;
         feedRows(rows.slice(pos, pos + 10)); pos += 10;
         if (pos >= rows.length) {
-          clearInterval(replayTimer);
-          $("connStatus").textContent = "เล่นซ้ำจบแล้ว (" + state.strokes.length + " ช็อต)";
-          state.replayDone = true;
+          clearInterval(replayTimer); replayTimer = null;
+          state.replaying = false; state.replayDone = true;
+          replayEndedUi("เล่นซ้ำจบแล้ว");
+          state.rowsDone = true; // no more rows will come: the drain need not wait
+          stopPractice();
         }
-      }, 100);
-    }).catch(function (e) { $("connStatus").textContent = "โหลดไฟล์ replay ไม่ได้: " + e.message; });
+        return true;
+      };
+      replayTimer = setInterval(state.replayStep, 100);
+      return true;
+    }).catch(function (e) {
+      state.replaying = false; state.replayPending = false;
+      console.error("replay failed:", e);
+      replayEndedUi("โหลดไฟล์ replay ไม่ได้: " + e.message);
+      updateStart();
+      return false;
+    });
   }
+  window.runReplay = state.runReplay = runReplay;
 
+  // ---------- CSV ----------
   function exportCsv() {
-    var blob = new Blob(["﻿" + buildCsv(state.strokes)], { type: "text/csv;charset=utf-8" });
+    var blob = new Blob(["﻿" + buildCsv(state.records)], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "paddle_session_" + $("player").value + ".csv";
+    a.download = (state.demo ? "demo_" : "") + "paddle_" + (state.session ? state.session.target : "session") + "_" + (state.player || $("player").value) + ".csv";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
   window.exportCsv = exportCsv;
+
+  // ---------- settings sheet ----------
+  function openSettings() {
+    $("demoHint").hidden = true;
+    $("sysIgnored").textContent = state.session ? state.session.ignored : 0;
+    $("settings").hidden = false;
+    $("btnSettingsClose").focus();
+  }
+  function closeSettings() {
+    if ($("settings").hidden) return;
+    $("settings").hidden = true;
+    $("btnSettings").focus();
+  }
 
   function setCalStatus() {
     var m = state.model;
@@ -184,54 +460,71 @@ if (typeof document !== "undefined") (function () {
       : (m.axis_map ? "สอบเทียบแกนแล้ว" : "ยังไม่สอบเทียบแกน — ผลทายยังไม่น่าเชื่อถือ");
   }
 
+  // ---------- boot ----------
   async function boot() {
     if (!PaddleBLE.isSupported()) {
-      $("connStatus").textContent = NO_BLE_MSG;
+      setConn(NO_BLE_MSG, "off");
       $("bleMsg").textContent = NO_BLE_MSG; $("bleMsg").hidden = false;
-    }
+    } else setConn("ยังไม่เชื่อมต่อ", "off");
     try {
       var rs = await Promise.all([fetch("model.json"), fetch("coach_rules.json")]);
       if (!rs[0].ok || !rs[1].ok) throw new Error("HTTP " + rs[0].status + "/" + rs[1].status);
       state.model = await rs[0].json(); rules = await rs[1].json();
     } catch (e) {
-      $("connStatus").textContent = "โหลดโมเดลไม่ได้: " + e.message + " (ต้องเปิดผ่านเซิร์ฟเวอร์ ไม่ใช่เปิดไฟล์ตรง)";
+      setConn("โหลดโมเดลไม่ได้: " + e.message + " (ต้องเปิดผ่านเซิร์ฟเวอร์ ไม่ใช่เปิดไฟล์ตรง)", "off");
       $("btnConnect").disabled = true; return;
     }
+    state.rules = rules;
     R = state.model.axis_map || null;
+    seg = new LiveSegmenter();
     setCalStatus();
-    resetSession();
+    buildCards();
+    updateStart();
     if (PaddleBLE.isSupported()) $("btnConnect").disabled = false;
     var rp = new URLSearchParams(location.search).get("replay");
-    if (rp) { initVoice(); startReplay(rp); }
+    if (rp) runReplay(rp);
   }
 
   $("btnConnect").addEventListener("click", connect);
-  $("mute").addEventListener("change", function () { if (voice) voice.setMuted($("mute").checked); });
-  var CLOUD_URL_KEY = "smartpaddle.cloudUrl", CLOUD_ON_KEY = "smartpaddle.cloudOn";
-  function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* ignore */ } }
+  $("btnReconnect").addEventListener("click", function () { $("btnConnect").disabled = false; connect(); });
+  $("btnStart").addEventListener("click", startPractice);
+  $("btnDemo").addEventListener("click", function () {
+    var hint = $("demoHint");
+    if (!state.target) { hint.textContent = "เลือกท่าบนหน้าแรกก่อน แล้วค่อยกดโหมดสาธิต"; hint.hidden = false; return; }
+    if (state.replaying || state.phase === "practice" || state.phase === "draining") {
+      hint.textContent = "กำลังฝึกอยู่ กดหยุดก่อน แล้วค่อยกดโหมดสาธิต"; hint.hidden = false; return;
+    }
+    hint.hidden = true;
+    initVoice(false); // inside the tap: silent iOS primer, so the first Speak tap works without a Connect tap
+    closeSettings();
+    runReplay("stream_" + state.target + "_p2_1.json"); // still inside the tap: runReplay unlocks audio synchronously
+  });
+  $("btnStop").addEventListener("click", stopPractice);
+  $("btnAgain").addEventListener("click", function () {
+    if (state.phase !== "summary") return;
+    if (!state.connected && state.demo && state.replayFile) { runReplay(state.replayFile); return; }
+    if (state.connected) startPractice(); else goPick();
+  });
+  $("btnNew").addEventListener("click", goPick);
+  $("btnSpeak").addEventListener("click", speakSummary);
+  $("btnCloud").addEventListener("click", askCloud);
+  $("btnExport").addEventListener("click", exportCsv);
+  $("btnSettings").addEventListener("click", openSettings);
+  $("btnSettingsClose").addEventListener("click", closeSettings);
+  $("settings").addEventListener("click", function (e) { if (e.target === $("settings")) closeSettings(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSettings(); });
+
+  $("muteTick").checked = lsGet(TICK_ON_KEY) === "0";
+  tick.setMuted($("muteTick").checked);
+  $("muteTick").addEventListener("change", function () {
+    tick.setMuted($("muteTick").checked); lsSet(TICK_ON_KEY, $("muteTick").checked ? "0" : "1");
+  });
   $("cloudUrl").value = lsGet(CLOUD_URL_KEY) || "";
   $("cloudOn").checked = lsGet(CLOUD_ON_KEY) === "1";
-  $("cloudUrl").addEventListener("change", function () { lsSet(CLOUD_URL_KEY, $("cloudUrl").value.trim()); });
-  $("cloudOn").addEventListener("change", function () { lsSet(CLOUD_ON_KEY, $("cloudOn").checked ? "1" : "0"); });
-  $("btnSummary").addEventListener("click", async function () {
-    var names = rules ? rules.names : {};
-    var local = localSummaryText(state.stats, names);
-    var url = $("cloudUrl").value.trim();
-    if (!$("cloudOn").checked || !url || !state.stats.n) { $("summaryText").textContent = local; return; }
-    $("summaryText").textContent = local + "\n\nกำลังขอสรุปจาก Cloud AI...";
-    var payload = state.stats.summary($("player").value, Math.round((Date.now() - startMs) / 1000), state.model.version);
-    var r = await requestSummary(url, payload);
-    if (r.ok) {
-      $("summaryText").textContent = local + "\n\nสรุปจาก Cloud AI (Gemini):\n" + r.text;
-      if (voice) voice.say(r.text);
-    } else {
-      $("summaryText").textContent = "ใช้คลาวด์ไม่ได้ตอนนี้ (" + r.reason + ") แสดงสรุปในเครื่องแทน\n" + local;
-    }
-  });
-  $("btnExport").addEventListener("click", exportCsv);
-  $("btnReset").addEventListener("click", function () {
-    if (confirm("ล้างข้อมูลเซสชันนี้ทั้งหมด?")) resetSession();
-  });
+  $("cloudUrl").addEventListener("change", function () { lsSet(CLOUD_URL_KEY, $("cloudUrl").value.trim()); updateCloudBtn(); });
+  $("cloudOn").addEventListener("change", function () { lsSet(CLOUD_ON_KEY, $("cloudOn").checked ? "1" : "0"); updateCloudBtn(); });
+
+  state.startPractice = startPractice; state.stopPractice = stopPractice; state.finishPractice = finishPractice;
+  state.selectTech = selectTech; state.tick = tick;
   boot();
 })();

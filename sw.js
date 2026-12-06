@@ -1,6 +1,6 @@
 /* Service worker: cache-first, ใช้งานออฟไลน์ได้
  * เปลี่ยนค่า CACHE ทุกครั้งที่แก้ไฟล์แอป (ดู webapp/README.md) */
-var CACHE = "smart-paddle-v4";
+var CACHE = "smart-paddle-v5";
 var FILES = [
   "./",
   "index.html",
@@ -11,10 +11,22 @@ var FILES = [
   "ble.js",
   "live_segmenter.js",
   "coach.js",
+  "practice.js",
+  "sound.js",
   "voice.js",
   "cloud.js",
   "model.json",
   "coach_rules.json",
+  "img/tech_topspin.svg",
+  "img/tech_push.svg",
+  "img/tech_block.svg",
+  "img/tech_flick.svg",
+  "img/tech_attack.svg",
+  "demo/stream_topspin_p2_1.json",
+  "demo/stream_push_p2_1.json",
+  "demo/stream_block_p2_1.json",
+  "demo/stream_flick_p2_1.json",
+  "demo/stream_attack_p2_1.json",
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png"

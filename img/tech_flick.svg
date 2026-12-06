@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" role="img">
+  <title>ฟลิก (สะบัด)</title>
+  <path d="M90 138H232M104 138V154M218 138V154"/>
+  <g transform="translate(62 98) rotate(8)"><ellipse rx="14" ry="17"/><path d="M-3.5 16.6V32a3.5 3.5 0 0 0 7 0V16.6"/></g>
+  <circle cx="150" cy="126" r="8"/>
+  <path d="M74 128Q80 134 74 140M82 122Q92 134 82 146" stroke-width="3"/>
+  <g stroke="var(--accent, currentColor)">
+    <path d="M84 90Q112 62 140 100"/>
+    <path d="M138.1 88.2L140 100L129.1 94.9"/>
+  </g>
+</svg>

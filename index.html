@@ -2,87 +2,258 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ไม้ปิงปองอัจฉริยะ (ต้นแบบ)</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#d32f2f">
+<meta name="theme-color" content="#14213d">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>ไม้ปิงปองอัจฉริยะ <span class="badge">ต้นแบบ</span></h1>
-  <p class="sub">โมเดล: <span id="modelVer">-</span></p>
+
+<!-- แถบสถานะ: อยู่ทุกหน้าจอ -->
+<header class="topbar">
+  <div class="topbar-row">
+    <p class="brand">ไม้ปิงปอง<span class="brand-accent">อัจฉริยะ</span></p>
+    <button id="btnSettings" class="icon-btn" type="button" aria-label="ตั้งค่า" aria-controls="settings">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+  <div class="topbar-row conn">
+    <button id="btnConnect" class="btn btn-connect" type="button" disabled>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+      เชื่อมต่อไม้
+    </button>
+    <div class="conn-info">
+      <p class="conn-state"><span class="dot" aria-hidden="true"></span><span id="connStatus">ยังไม่เชื่อมต่อ</span></p>
+      <p class="conn-stats"><span id="rate">0</span>/วิ · แบต <span id="batt">-</span> · หาย <span id="lost">0</span></p>
+    </div>
+  </div>
+  <p id="bleMsg" class="note note-warn" hidden></p>
+  <!-- ป้ายสาธิต: อยู่ในแถบสถานะที่ติดด้านบน จึงเห็นได้ทุกหน้าจอระหว่างโหมดสาธิต -->
+  <p id="demoBadge" class="demo-badge" hidden>สาธิตจากข้อมูลบันทึก ไม่ใช่การตีสด</p>
 </header>
 
-<section id="secConnect">
-  <h2>เชื่อมต่อไม้</h2>
-  <button id="btnConnect" type="button" disabled>เชื่อมต่อบลูทูธ</button>
-  <p id="bleMsg" class="warn" hidden></p>
-  <p>สถานะ: <span id="connStatus">ยังไม่เชื่อมต่อ</span></p>
-  <p>อัตราข้อมูล: <span id="rate">0</span> ตัวอย่าง/วินาที | แบตเตอรี่: <span id="batt">-</span> | แพ็กเก็ตหาย: <span id="lost">0</span></p>
-</section>
+<main>
 
-<section id="secPlayer">
-  <h2>ผู้ตี</h2>
-  <label>รหัสผู้ตี
+<!-- หน้าจอ 1: เลือกท่า -->
+<section id="scrPick" class="screen" aria-labelledby="hPick">
+  <h1 id="hPick" class="screen-title">เลือกท่าที่จะฝึก</h1>
+
+  <label class="field field-inline" for="player">
+    <span class="field-label">รหัสผู้ตี</span>
     <select id="player">
       <option value="p1">p1</option><option value="p2">p2</option><option value="p3">p3</option>
       <option value="p4">p4</option><option value="p5">p5</option><option value="p6">p6</option>
       <option value="p7">p7</option><option value="p8">p8</option><option value="p9">p9</option>
     </select>
   </label>
-  <label>ท่าที่กำลังฝึก
-    <select id="target">
-      <option value="">ไม่ระบุ</option>
-      <option value="topspin">topspin</option>
-      <option value="push">push</option>
-      <option value="block">block</option>
-      <option value="flick">flick</option>
-      <option value="attack">attack</option>
-    </select>
-  </label>
+
+  <!-- app.js สร้างการ์ดใหม่ตอนเริ่มแอป การ์ดด้านล่างเป็นตัวอย่างสำหรับหน้าแบบไม่มี JS -->
+  <div id="cards" class="cards">
+    <button class="card" type="button" data-tech="topspin" aria-pressed="false">
+      <img class="card-img" src="img/tech_topspin.svg" alt="" width="240" height="160">
+      <span class="card-body">
+        <span class="card-name">ท็อปสปิน</span>
+        <span class="card-en">topspin</span>
+        <span class="card-desc">ปัดไม้จากล่างขึ้นบน ให้ลูกหมุนไปข้างหน้า</span>
+      </span>
+    </button>
+    <button class="card" type="button" data-tech="push" aria-pressed="false">
+      <img class="card-img" src="img/tech_push.svg" alt="" width="240" height="160">
+      <span class="card-body">
+        <span class="card-name">ผลัก (ตัด)</span>
+        <span class="card-en">push</span>
+        <span class="card-desc">ดันไม้ไปข้างหน้าเบาๆ ใต้ลูก ใกล้โต๊ะ</span>
+      </span>
+    </button>
+    <button class="card" type="button" data-tech="block" aria-pressed="false">
+      <img class="card-img" src="img/tech_block.svg" alt="" width="240" height="160">
+      <span class="card-body">
+        <span class="card-name">บล็อก (รับ)</span>
+        <span class="card-en">block</span>
+        <span class="card-desc">ตั้งหน้าไม้รับลูก ขยับไม้น้อยๆ</span>
+      </span>
+    </button>
+    <button class="card" type="button" data-tech="flick" aria-pressed="false">
+      <img class="card-img" src="img/tech_flick.svg" alt="" width="240" height="160">
+      <span class="card-body">
+        <span class="card-name">ฟลิก (สะบัด)</span>
+        <span class="card-en">flick</span>
+        <span class="card-desc">สะบัดข้อมือเร็วๆ เหนือโต๊ะ</span>
+      </span>
+    </button>
+    <button class="card" type="button" data-tech="attack" aria-pressed="false">
+      <img class="card-img" src="img/tech_attack.svg" alt="" width="240" height="160">
+      <span class="card-body">
+        <span class="card-name">ตีรุก</span>
+        <span class="card-en">attack</span>
+        <span class="card-desc">เหวี่ยงไม้ไปข้างหน้าแรงๆ ตีลูกให้เร็ว</span>
+      </span>
+    </button>
+  </div>
+
+  <div class="action-dock">
+    <p id="startHint" class="hint">เชื่อมต่อไม้และเลือกท่าก่อน จึงจะเริ่มฝึกได้</p>
+    <button id="btnStart" class="btn btn-primary btn-xl" type="button" disabled>เริ่มฝึก</button>
+  </div>
 </section>
 
-<section id="secLive">
-  <h2>ช็อตล่าสุด</h2>
-  <p>ท่า: <strong id="lastTech">-</strong> (ความมั่นใจ <span id="lastConf">-</span>)</p>
-  <p>แรง: <span id="lastPower">-</span></p>
-  <p id="lastMsg">รอการตีลูกแรก</p>
-  <p id="voiceMsg" class="warn" hidden></p>
+<!-- หน้าจอ 2: กำลังฝึก -->
+<section id="scrPractice" class="screen" aria-labelledby="pTechName" hidden>
+  <div class="practice-head">
+    <img id="pTechImg" class="tech-thumb" src="img/tech_topspin.svg" alt="" width="240" height="160">
+    <div>
+      <p class="label">กำลังฝึกท่า</p>
+      <h1 id="pTechName" class="screen-title">ท็อปสปิน</h1>
+    </div>
+  </div>
+
+  <div id="reconnectBar" class="note note-warn reconnect" role="alert" hidden>
+    <p>ไม้หลุดการเชื่อมต่อ ผลการฝึกยังอยู่ครบ</p>
+    <button id="btnReconnect" class="btn btn-info" type="button">เชื่อมต่อใหม่</button>
+  </div>
+
+  <div class="practice-main">
+    <div class="ring" style="--score:0">
+      <div class="ring-inner">
+        <span id="liveScore" class="ring-score">-</span>
+        <span class="ring-unit">คะแนนสด</span>
+        <span id="liveTrend" class="trend" aria-live="polite">●</span>
+      </div>
+    </div>
+
+    <div class="practice-stats">
+      <p class="tally">ตีแล้ว <strong id="pCount">0</strong> ครั้ง · ถูกท่า <strong id="pCorrect" class="ok">0</strong> ครั้ง</p>
+
+      <div class="panel">
+        <p class="label">คะแนนท่าของสวิงล่าสุด</p>
+        <!-- app.js ใส่ <span class="bar" style="--v:72"></span> ต่อหนึ่งสวิง (--v = 0–100), เพิ่ม class "bar-ok" เมื่อถูกท่า -->
+        <div id="barRow" class="bars bars-live" aria-hidden="true"></div>
+      </div>
+
+      <div class="panel last">
+        <p class="label">สวิงล่าสุด</p>
+        <p class="last-row"><span class="last-key">ระบบเห็นเป็น</span> <strong id="lastTech">-</strong></p>
+        <p class="last-row"><span class="last-key">แรง</span> <strong id="lastPower">-</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="action-dock">
+    <button id="btnStop" class="btn btn-stop btn-xl" type="button">หยุด</button>
+  </div>
 </section>
 
-<section id="secList">
-  <h2>รายการช็อต</h2>
-  <table id="tbl">
-    <thead><tr><th>ลำดับ</th><th>ท่า</th><th>ความมั่นใจ</th><th>แรง</th></tr></thead>
-    <tbody></tbody>
-  </table>
+<!-- หน้าจอ 3: สรุปผล -->
+<section id="scrSummary" class="screen" aria-labelledby="hSummary" hidden>
+  <h1 id="hSummary" class="screen-title">สรุปผลการฝึก</h1>
+
+  <div class="summary-top">
+    <div class="ring ring-sm" style="--score:0">
+      <div class="ring-inner">
+        <span id="sScore" class="ring-score">-</span>
+        <span class="ring-unit">คะแนนรวม</span>
+      </div>
+    </div>
+    <div class="summary-facts">
+      <p class="fact"><span class="fact-key">ถูกท่า</span> <strong id="sCorrect" class="fact-val">0/0</strong> <span class="fact-key">ครั้ง</span></p>
+      <dl class="subs">
+        <div><dt>ท่า</dt><dd id="sForm">-</dd></div>
+        <div><dt>ความสม่ำเสมอ</dt><dd id="sCons">-</dd></div>
+        <div><dt>แรงเฉลี่ย</dt><dd id="sPower">-</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="panel">
+    <p class="label">คะแนนท่ารายสวิง</p>
+    <div id="sBars" class="bars bars-summary"></div>
+  </div>
+
+  <div class="panel advice">
+    <p id="sText" class="advice-text">ยังไม่มีสวิงที่นับได้</p>
+    <button id="btnSpeak" class="btn btn-info" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>
+      ฟังสรุปเสียง
+    </button>
+    <button id="btnCloud" class="btn btn-ghost btn-ghost-info" type="button" hidden>ขอคำแนะนำจาก AI</button>
+  </div>
+
+  <div class="action-grid">
+    <button id="btnAgain" class="btn btn-primary btn-xl" type="button">ฝึกท่าเดิมอีกครั้ง</button>
+    <button id="btnNew" class="btn btn-ghost" type="button">เลือกท่าใหม่</button>
+    <button id="btnExport" class="btn btn-ghost" type="button">ส่งออกไฟล์</button>
+  </div>
 </section>
 
-<section id="secSession">
-  <h2>เซสชัน</h2>
-  <button id="btnSummary" type="button">สรุปผล</button>
-  <button id="btnExport" type="button">ส่งออกไฟล์</button>
-  <button id="btnReset" type="button">เริ่มใหม่</button>
-  <pre id="summaryText"></pre>
-</section>
+</main>
 
-<section id="secSettings">
-  <h2>ตั้งค่า</h2>
-  <label><input type="checkbox" id="mute"> ปิดเสียงพูด</label>
-  <label><input type="checkbox" id="cloudOn"> ส่งข้อมูลขึ้นคลาวด์</label>
-  <label>ที่อยู่คลาวด์ <input type="url" id="cloudUrl" placeholder="https://"></label>
-  <p>การปรับแกน: <span id="calStatus">กำลังโหลด...</span></p>
-</section>
+<!-- แผงตั้งค่า: เปิดด้วยปุ่มเฟือง (app.js สลับ hidden) -->
+<div id="settings" class="sheet" role="dialog" aria-modal="true" aria-labelledby="hSettings" hidden>
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <h2 id="hSettings">ตั้งค่า</h2>
+      <button id="btnSettingsClose" class="btn btn-ghost" type="button">ปิด</button>
+    </div>
 
-<footer><small>ต้นแบบ - ผลลัพธ์เป็นข้อเสนอแนะเบื้องต้น ไม่ใช่คำตัดสิน</small></footer>
+    <section class="set-group">
+      <h3>เสียง</h3>
+      <label class="switch"><input type="checkbox" id="muteTick"> <span>ปิดเสียงติ๊กตอนนับสวิง</span></label>
+    </section>
+
+    <section class="set-group">
+      <h3>โหมดสาธิต</h3>
+      <p>ใช้ตอนไม้หรือบลูทูธมีปัญหา แอปจะเล่นข้อมูลการตีจริงที่บันทึกไว้ของผู้ตี p2 ตามท่าที่เลือกบนการ์ด แล้วเริ่มและหยุดฝึกให้เอง</p>
+      <button id="btnDemo" class="btn btn-info" type="button">โหมดสาธิต (ข้อมูลบันทึก)</button>
+      <p id="demoHint" class="small" role="status" hidden></p>
+    </section>
+
+    <section class="set-group">
+      <h3>คลาวด์</h3>
+      <label class="switch"><input type="checkbox" id="cloudOn"> <span>ส่งข้อมูลขึ้นคลาวด์</span></label>
+      <label class="field" for="cloudUrl">
+        <span class="field-label">ที่อยู่คลาวด์</span>
+        <input type="url" id="cloudUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+      </label>
+      <p class="small">ใส่ลิงก์รูปแบบ <code>https://script.google.com/macros/s/…/exec</code> ตามคู่มือ README ถ้าเว้นว่างไว้ แอปจะสรุปผลในเครื่องอย่างเดียว</p>
+    </section>
+
+    <section class="set-group">
+      <h3>ข้อมูลระบบ</h3>
+      <dl class="sys">
+        <div><dt>รุ่นโมเดล</dt><dd id="modelVer">-</dd></div>
+        <div><dt>การปรับแกน</dt><dd id="calStatus">กำลังโหลด...</dd></div>
+        <div><dt>อัตราข้อมูล</dt><dd><span id="sysRate">0</span> ตัวอย่าง/วินาที</dd></div>
+        <div><dt>การเคลื่อนไหวที่ไม่นับ</dt><dd><span id="sysIgnored">0</span> ครั้ง</dd></div>
+      </dl>
+      <p class="small">การปรับแกน: ระบบหมุนแกนเซนเซอร์ให้ตรงกับข้อมูลที่ใช้สอนโมเดล ถ้าสถานะเป็น "ไม่แน่นอน" แปลว่าตรวจแล้วแต่ผลยังไม่ชัดเจนนัก ระบบอาจทายท่าพลาดได้บ้าง</p>
+      <p class="small">การเคลื่อนไหวที่ไม่นับ คือการขยับไม้ที่เบาเกินกว่าจะเป็นการตีจริง เช่น ถือไม้หรือหมุนไม้ในมือ</p>
+    </section>
+
+    <section class="set-group">
+      <h3>คะแนนคิดอย่างไร</h3>
+      <ul class="explain">
+        <li><strong>70% มาจากความเหมือนท่า</strong> โมเดลดูข้อมูลเซนเซอร์ของแต่ละสวิง แล้วบอกว่าเหมือนท่าที่เลือกแค่ไหน</li>
+        <li><strong>30% มาจากความสม่ำเสมอ</strong> ดูว่าความเร็วไม้ของแต่ละครั้งใกล้เคียงกันแค่ไหน ต้องตีอย่างน้อย 3 ครั้งจึงเริ่มคิดส่วนนี้</li>
+        <li><strong>คะแนนสด</strong> คิดจากการตี 5 ครั้งล่าสุด ถ้าตีดีขึ้นคะแนนจะขึ้น ถ้าเท่าเดิมคะแนนจะคงที่</li>
+        <li><strong>คะแนนรวม</strong> คิดจากทุกครั้งที่ตีในรอบนั้น ส่วนแรงแสดงให้ดูเฉยๆ ไม่นำมาคิดคะแนน</li>
+        <li><strong>ถูกท่า</strong> คือสวิงที่โมเดลทายว่าเป็นท่าที่เลือกมากที่สุด และมั่นใจอย่างน้อย 45%</li>
+        <li><strong>ลูกศรข้างคะแนนสด</strong> ▲ คือคะแนนสดขึ้น ▼ คือลดลง ● คือใกล้เดิม เทียบกับตอนก่อนตี 5 ครั้งล่าสุด ต้องต่างกันอย่างน้อย 5 คะแนนจึงขึ้นหรือลง และเริ่มเทียบเมื่อตีไปแล้วอย่างน้อย 8 ครั้ง</li>
+        <li>ทุกคะแนนคำนวณจากข้อมูลเซนเซอร์จริง ไม่ได้สุ่ม</li>
+        <li>ความแม่นยำของโมเดลทดสอบกับผู้ตีคนเดียว (p2) ผู้ตีคนอื่นอาจได้คะแนนต่ำกว่า คะแนนนี้บอกว่า "เหมือนท่าที่เลือกแค่ไหน" ไม่ใช่คำตัดสินว่าถูกตามหลักวิชา</li>
+      </ul>
+    </section>
+  </div>
+</div>
 
 <script src="stream.js"></script>
 <script src="predict.js"></script>
 <script src="ble.js"></script>
 <script src="live_segmenter.js"></script>
 <script src="coach.js"></script>
+<script src="practice.js"></script>
+<script src="sound.js"></script>
 <script src="voice.js"></script>
 <script src="cloud.js"></script>
 <script src="app.js"></script>

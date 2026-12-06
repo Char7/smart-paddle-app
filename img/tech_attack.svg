@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" role="img">
+  <title>ตีรุก</title>
+  <path d="M90 138H232M104 138V154M218 138V154"/>
+  <g transform="translate(26 110) rotate(24)"><ellipse rx="14" ry="17"/><path d="M-3.5 16.6V32a3.5 3.5 0 0 0 7 0V16.6"/></g>
+  <circle cx="178" cy="74" r="8"/>
+  <path d="M146 54H118M158 67H108M146 80H118" stroke-width="3"/>
+  <g stroke="var(--accent, currentColor)">
+    <path d="M48 128C92 134 136 116 166 82"/>
+    <path d="M154.7 86.1L166 82L163.1 93.6"/>
+  </g>
+</svg>
