@@ -20,6 +20,13 @@
     "flick": "ฟลิก (สะบัด)",
     "attack": "ตีรุก"
   },
+  "card_sub": {
+    "topspin": "ปัดขึ้น",
+    "push": "ตัด",
+    "block": "รับ",
+    "flick": "สะบัด",
+    "attack": "ตีแรง"
+  },
   "card_desc": {
     "topspin": "ปัดไม้จากล่างขึ้นบน ให้ลูกหมุนไปข้างหน้า",
     "push": "ดันไม้ไปข้างหน้าเบาๆ ใต้ลูก ใกล้โต๊ะ",
@@ -33,6 +40,25 @@
     "block": "img/tech_block.svg",
     "flick": "img/tech_flick.svg",
     "attack": "img/tech_attack.svg"
+  },
+  "card_video": {
+    "topspin": [
+      { "title": "PingSkills — Advanced Forehand Topspin (Loop)", "url": "https://www.youtube.com/watch?v=Jpqo4s6M4GQ" },
+      { "title": "Dublin Table Tennis Club — How to Forehand TOPSPIN / LOOP", "url": "https://www.youtube.com/watch?v=M4q_pRQI6Sk" }
+    ],
+    "push": [
+      { "title": "PingSkills — Forehand Push", "url": "https://www.youtube.com/watch?v=x6wQmAoTA_o" }
+    ],
+    "block": [
+      { "title": "PingSkills — Forehand Block: How to Block Topspin", "url": "https://www.youtube.com/watch?v=V021kGUUTsU" }
+    ],
+    "flick": [
+      { "title": "PingSkills — Forehand Flick: Attack Short Balls", "url": "https://www.youtube.com/watch?v=mC0H6OLL_4M" }
+    ],
+    "attack": [
+      { "title": "PingSkills — Forehand Smash: Position and Contact", "url": "https://www.youtube.com/watch?v=T8dHrFpZ8LA" },
+      { "title": "PingSkills — Forehand Counterhit Lesson (ไดรฟ์)", "url": "https://www.youtube.com/watch?v=vnaY6ltLY-g" }
+    ]
   },
   "cue": {
     "topspin": "ลองปัดไม้จากล่างขึ้นบน แล้วส่งไม้ไปข้างหน้าเหมือนลูบลูก",

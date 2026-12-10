@@ -1,11 +1,12 @@
 /* Service worker: cache-first, ใช้งานออฟไลน์ได้
  * เปลี่ยนค่า CACHE ทุกครั้งที่แก้ไฟล์แอป (ดู webapp/README.md) */
-var CACHE = "smart-paddle-v9";
+var CACHE = "smart-paddle-v10";
 var FILES = [
   "./",
   "index.html",
   "bench.html",
   "style.css",
+  "theme.js",
   "app.js",
   "ui_state.js",
   "stream.js",

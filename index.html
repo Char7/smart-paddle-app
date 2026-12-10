@@ -5,186 +5,263 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ไม้ปิงปองอัจฉริยะ (ต้นแบบ)</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#14213d">
+<meta name="theme-color" content="#f2f3f6">
 <link rel="icon" href="icons/icon-192.png">
+<script src="theme.js"></script>
+<script>Theme.apply(document, window);</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- แถบสถานะ: อยู่ทุกหน้าจอ -->
+<!-- ไอคอนเส้นชุดเดียว (ใช้ด้วย <use href="#i-...">) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5h6.5L10 22l9-11.5h-6.5z"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12.5 5v14l-5-4.5H4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.8 6.3a8 8 0 0 1 0 11.4"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3.5"/></symbol>
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4v4.5H9"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10"/><path d="M19.5 4.5 11 13"/><path d="M18 14v4a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 18V8a1.5 1.5 0 0 1 1.5-1.5h4"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.5a12 12 0 0 1 17 0M6.5 12.8a7.6 7.6 0 0 1 11 0M9.5 16a3.3 3.3 0 0 1 5 0"/><circle cx="12" cy="19" r=".6"/></symbol>
+</svg>
+
+<!-- แถบบน: อยู่ทุกหน้าจอ -->
 <header class="topbar">
   <div class="topbar-row">
-    <p class="brand">ไม้ปิงปอง<span class="brand-accent">อัจฉริยะ</span></p>
-    <button id="btnSettings" class="icon-btn" type="button" aria-label="ตั้งค่า" aria-controls="settings">
-      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-    </button>
-  </div>
-  <div class="topbar-row conn">
-    <button id="btnConnect" class="btn btn-connect" type="button" disabled>
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
-      <span id="btnConnectLabel">เชื่อมต่อไม้</span>
-    </button>
-    <div class="conn-info">
-      <p class="conn-state"><span class="dot" aria-hidden="true"></span><span id="connStatus">ยังไม่เชื่อมต่อ</span></p>
-      <p class="conn-stats"><span id="rate">0</span>/วิ · หาย <span id="lost">0</span></p>
-    </div>
-    <p id="battChip" class="batt" data-level="unknown" role="img" aria-label="แบตไม้ ไม่ทราบ">
-      <svg viewBox="0 0 40 24" width="40" height="24" aria-hidden="true">
-        <rect x="1" y="2" width="34" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
-        <rect x="36" y="8" width="3" height="8" rx="1" fill="currentColor"/>
-        <rect id="battFill" x="4" y="5" width="0" height="14" rx="2" fill="var(--batt-color)"/>
-        <path id="battBolt" hidden d="M21 4 11 14h7l-2 7 10-11h-7z" fill="#fff" stroke="#14213d" stroke-width="1" stroke-linejoin="round"/>
-      </svg>
-      <span id="batt" class="batt-text">—</span>
+    <p class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M25 25l9 9" stroke="var(--muted)" stroke-width="6" stroke-linecap="round"/><circle cx="17" cy="17" r="13" fill="var(--accent)"/><circle cx="34.5" cy="6.5" r="4" fill="var(--text)"/></svg>
+      <span>ไม้ปิงปอง<b>อัจฉริยะ</b></span>
     </p>
+    <div class="topbar-tools">
+      <p id="battChip" class="batt" data-level="unknown" role="img" aria-label="แบตไม้ ไม่ทราบ">
+        <svg class="batt-icon" viewBox="0 0 38 22" aria-hidden="true">
+          <rect class="shell" x="1" y="1" width="32" height="20" rx="5"/>
+          <rect class="cap" x="34.5" y="7" width="3" height="8" rx="1.5"/>
+          <rect id="battFill" class="fill" x="4" y="4" width="0" height="14" rx="2.5"/>
+        </svg>
+        <span id="batt" class="batt-pct num">—</span>
+        <svg id="battBolt" class="batt-bolt" hidden aria-hidden="true"><use href="#i-bolt"/></svg>
+      </p>
+      <p class="conn-state"><span class="dot" aria-hidden="true"></span><span id="connStatus">ยังไม่เชื่อมต่อ</span></p>
+      <!-- app.js ตั้ง data-action = connect | disconnect | none ตาม UiState.bleView -->
+      <button id="btnConnect" class="btn btn-sm btn-conn" type="button" data-action="connect" disabled>
+        <svg class="ico" aria-hidden="true"><use href="#i-bt"/></svg>
+        <span id="btnConnectLabel">เชื่อมต่อไม้</span>
+      </button>
+      <button id="btnSettings" class="icon-btn settings" type="button" aria-label="ตั้งค่า" aria-controls="settings">
+        <svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg>
+      </button>
+    </div>
   </div>
   <p id="bleMsg" class="note note-warn" hidden></p>
-  <!-- ป้ายสาธิต: อยู่ในแถบสถานะที่ติดด้านบน จึงเห็นได้ทุกหน้าจอระหว่างโหมดสาธิต -->
+  <!-- ป้ายสาธิต: อยู่ในแถบบนที่ติดด้านบน จึงเห็นได้ทุกหน้าจอระหว่างโหมดสาธิต -->
   <p id="demoBadge" class="demo-badge" hidden>สาธิตจากข้อมูลบันทึก ไม่ใช่การตีสด</p>
 </header>
 
 <main>
 
-<!-- หน้าจอ 1: เลือกท่า -->
-<section id="scrPick" class="screen" aria-labelledby="hPick">
-  <h1 id="hPick" class="screen-title">เลือกท่าที่จะฝึก</h1>
+<!-- หน้าจอ 1: เลือกท่า + แผงพร้อมฝึก -->
+<section id="scrPick" class="screen pick" aria-labelledby="hPick">
+  <div class="pick-main">
+    <div class="section-head">
+      <h1 id="hPick" class="screen-title">เลือกท่าที่จะฝึก</h1>
+      <p class="muted">แตะการ์ดท่าเพื่อเลือก</p>
+    </div>
 
-  <!-- app.js สร้างการ์ดใหม่ตอนเริ่มแอป การ์ดด้านล่างเป็นตัวอย่างสำหรับหน้าแบบไม่มี JS -->
-  <div id="cards" class="cards">
-    <button class="card" type="button" data-tech="topspin" aria-pressed="false">
-      <img class="card-img" src="img/tech_topspin.svg" alt="" width="240" height="160">
-      <span class="card-body">
-        <span class="card-name">ท็อปสปิน</span>
-        <span class="card-en">topspin</span>
-        <span class="card-desc">ปัดไม้จากล่างขึ้นบน ให้ลูกหมุนไปข้างหน้า</span>
-      </span>
-    </button>
-    <button class="card" type="button" data-tech="push" aria-pressed="false">
-      <img class="card-img" src="img/tech_push.svg" alt="" width="240" height="160">
-      <span class="card-body">
-        <span class="card-name">ผลัก (ตัด)</span>
-        <span class="card-en">push</span>
-        <span class="card-desc">ดันไม้ไปข้างหน้าเบาๆ ใต้ลูก ใกล้โต๊ะ</span>
-      </span>
-    </button>
-    <button class="card" type="button" data-tech="block" aria-pressed="false">
-      <img class="card-img" src="img/tech_block.svg" alt="" width="240" height="160">
-      <span class="card-body">
-        <span class="card-name">บล็อก (รับ)</span>
-        <span class="card-en">block</span>
-        <span class="card-desc">ตั้งหน้าไม้รับลูก ขยับไม้น้อยๆ</span>
-      </span>
-    </button>
-    <button class="card" type="button" data-tech="flick" aria-pressed="false">
-      <img class="card-img" src="img/tech_flick.svg" alt="" width="240" height="160">
-      <span class="card-body">
-        <span class="card-name">ฟลิก (สะบัด)</span>
-        <span class="card-en">flick</span>
-        <span class="card-desc">สะบัดข้อมือเร็วๆ เหนือโต๊ะ</span>
-      </span>
-    </button>
-    <button class="card" type="button" data-tech="attack" aria-pressed="false">
-      <img class="card-img" src="img/tech_attack.svg" alt="" width="240" height="160">
-      <span class="card-body">
-        <span class="card-name">ตีรุก</span>
-        <span class="card-en">attack</span>
-        <span class="card-desc">เหวี่ยงไม้ไปข้างหน้าแรงๆ ตีลูกให้เร็ว</span>
-      </span>
-    </button>
+    <!-- app.js สร้างการ์ดใหม่ตอนเริ่มแอป (พร้อมปุ่มดูคลิป) การ์ดด้านล่างเป็นตัวอย่างสำหรับหน้าแบบไม่มี JS -->
+    <div id="cards" class="skills">
+      <div class="skill" data-tech="topspin" style="--c: var(--tech-topspin)">
+        <button class="skill-pick" type="button" data-tech="topspin" aria-pressed="false">
+          <span class="plate"><img src="img/tech_topspin.svg" alt="" width="240" height="160"></span>
+          <span class="skill-body">
+            <span class="skill-name">ท็อปสปิน<small>ปัดขึ้น</small></span>
+            <span class="skill-desc">ปัดไม้จากล่างขึ้นบน ให้ลูกหมุนไปข้างหน้า</span>
+          </span>
+        </button>
+      </div>
+      <div class="skill" data-tech="push" style="--c: var(--tech-push)">
+        <button class="skill-pick" type="button" data-tech="push" aria-pressed="false">
+          <span class="plate"><img src="img/tech_push.svg" alt="" width="240" height="160"></span>
+          <span class="skill-body">
+            <span class="skill-name">ผลัก<small>ตัด</small></span>
+            <span class="skill-desc">ดันไม้ไปข้างหน้าเบาๆ ใต้ลูก ใกล้โต๊ะ</span>
+          </span>
+        </button>
+      </div>
+      <div class="skill" data-tech="block" style="--c: var(--tech-block)">
+        <button class="skill-pick" type="button" data-tech="block" aria-pressed="false">
+          <span class="plate"><img src="img/tech_block.svg" alt="" width="240" height="160"></span>
+          <span class="skill-body">
+            <span class="skill-name">บล็อก<small>รับ</small></span>
+            <span class="skill-desc">ตั้งหน้าไม้รับลูก ขยับไม้น้อยๆ</span>
+          </span>
+        </button>
+      </div>
+      <div class="skill" data-tech="flick" style="--c: var(--tech-flick)">
+        <button class="skill-pick" type="button" data-tech="flick" aria-pressed="false">
+          <span class="plate"><img src="img/tech_flick.svg" alt="" width="240" height="160"></span>
+          <span class="skill-body">
+            <span class="skill-name">ฟลิก<small>สะบัด</small></span>
+            <span class="skill-desc">สะบัดข้อมือเร็วๆ เหนือโต๊ะ</span>
+          </span>
+        </button>
+      </div>
+      <div class="skill" data-tech="attack" style="--c: var(--tech-attack)">
+        <button class="skill-pick" type="button" data-tech="attack" aria-pressed="false">
+          <span class="plate"><img src="img/tech_attack.svg" alt="" width="240" height="160"></span>
+          <span class="skill-body">
+            <span class="skill-name">ตีรุก<small>ตีแรง</small></span>
+            <span class="skill-desc">เหวี่ยงไม้ไปข้างหน้าแรงๆ ตีลูกให้เร็ว</span>
+          </span>
+        </button>
+      </div>
+    </div>
   </div>
 
-  <div class="action-dock">
-    <p id="startHint" class="hint">เชื่อมต่อไม้และเลือกท่าก่อน จึงจะเริ่มฝึกได้</p>
-    <button id="btnStart" class="btn btn-primary btn-xl" type="button" disabled>เริ่มฝึก</button>
+  <div class="pick-side">
+    <!-- แผงพร้อมฝึก: แสดงเมื่อเลือกท่าแล้ว (app.js เติมภาพ คำแนะนำ และรายการคลิป) -->
+    <section id="readyPanel" class="card ready" aria-labelledby="readyName" hidden>
+      <span class="plate plate-lg"><img id="readyImg" src="img/tech_topspin.svg" alt="" width="240" height="160"></span>
+      <div class="ready-body">
+        <h2 class="ready-title"><span class="ready-pre">พร้อมฝึก</span><span id="readyName" class="tech-chip">ท็อปสปิน</span></h2>
+        <p id="readyTip" class="ready-tip">ปัดไม้จากล่างขึ้นบน ให้ลูกหมุนไปข้างหน้า</p>
+        <div id="readyClips" class="clips" hidden>
+          <h3 class="clips-head">คลิปตัวอย่าง</h3>
+          <ul id="readyClipList" class="clip-list"></ul>
+          <p class="clips-note"><svg class="ico" aria-hidden="true"><use href="#i-wifi"/></svg>ต้องต่ออินเทอร์เน็ต เปิดใน YouTube</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="action-dock">
+      <p id="startHint" class="hint">เชื่อมต่อไม้และเลือกท่าก่อน จึงจะเริ่มฝึกได้</p>
+      <button id="btnStart" class="btn btn-primary btn-xl" type="button" disabled>เริ่มฝึก</button>
+    </div>
   </div>
 </section>
 
-<!-- หน้าจอ 2: กำลังฝึก -->
+<!-- หน้าจอ 2: กำลังฝึก (app.js ตั้ง --c เป็นสีประจำท่าบน section นี้) -->
 <section id="scrPractice" class="screen" aria-labelledby="pTechName" hidden>
-  <div class="practice-head">
-    <img id="pTechImg" class="tech-thumb" src="img/tech_topspin.svg" alt="" width="240" height="160">
-    <div>
-      <p class="label">กำลังฝึกท่า</p>
-      <h1 id="pTechName" class="screen-title">ท็อปสปิน</h1>
-    </div>
+  <div class="session-head">
+    <h1 id="pTechName" class="screen-title tech-chip">ท็อปสปิน</h1>
+    <p class="muted">กำลังฝึก</p>
   </div>
 
   <div id="reconnectBar" class="note note-warn reconnect" role="alert" hidden>
     <p>ไม้หลุดการเชื่อมต่อ ผลการฝึกยังอยู่ครบ</p>
-    <button id="btnReconnect" class="btn btn-info" type="button">เชื่อมต่อใหม่</button>
+    <button id="btnReconnect" class="btn btn-primary" type="button">เชื่อมต่อใหม่</button>
   </div>
 
-  <div class="practice-main">
-    <div class="ring" style="--score:0">
-      <div class="ring-inner">
-        <span id="liveScore" class="ring-score">-</span>
-        <span class="ring-unit">คะแนนสด</span>
-        <span id="liveTrend" class="trend" aria-live="polite">●</span>
+  <div class="practice">
+    <section class="card live" aria-label="คะแนนสด">
+      <!-- app.js ตั้ง --p (0–100) บน .ring -->
+      <div class="ring" style="--p: 0" data-empty>
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52" pathLength="100"/><circle class="value" cx="60" cy="60" r="52" pathLength="100"/></svg>
+        <p class="ring-label">
+          <b id="liveScore" class="num">-</b>
+          <small>คะแนนสด</small>
+          <span id="liveTrend" class="trend" data-dir="flat" aria-live="polite">●</span>
+        </p>
       </div>
-    </div>
+      <dl class="live-stats">
+        <div><dt>ตีแล้ว</dt><dd id="pCount" class="num">0</dd></div>
+        <div class="hit"><dt>ถูกท่า</dt><dd id="pCorrect" class="num">0</dd></div>
+      </dl>
+    </section>
 
-    <div class="practice-stats">
-      <p class="tally">ตีแล้ว <strong id="pCount">0</strong> ครั้ง · ถูกท่า <strong id="pCorrect" class="ok">0</strong> ครั้ง</p>
-
-      <div class="panel">
-        <p class="label">คะแนนท่าของสวิงล่าสุด</p>
+    <div class="practice-side">
+      <section class="card" aria-labelledby="hSwings">
+        <div class="card-head">
+          <h2 id="hSwings">สวิงล่าสุด</h2>
+          <span class="muted">ความสูง = ความมั่นใจของโมเดล</span>
+        </div>
         <!-- app.js ใส่ <span class="bar" style="--v:72"></span> ต่อหนึ่งสวิง (--v = 0–100), เพิ่ม class "bar-ok" เมื่อถูกท่า -->
         <div id="barRow" class="bars bars-live" aria-hidden="true"></div>
-      </div>
+        <div class="swings-foot">
+          <p class="legend"><span><i></i>ถูกท่า</span><span><i class="miss"></i>ยังไม่ใช่ท่า</span></p>
+          <span class="muted">ล่าสุดอยู่ขวาสุด</span>
+        </div>
+        <dl class="last">
+          <div><dt>ระบบเห็นเป็น</dt><dd id="lastTech">-</dd></div>
+          <div><dt>แรง</dt><dd id="lastPower">-</dd></div>
+        </dl>
+      </section>
 
-      <div class="panel last">
-        <p class="label">สวิงล่าสุด</p>
-        <p class="last-row"><span class="last-key">ระบบเห็นเป็น</span> <strong id="lastTech">-</strong></p>
-        <p class="last-row"><span class="last-key">แรง</span> <strong id="lastPower">-</strong></p>
+      <section class="card cue" aria-labelledby="hCue">
+        <span class="plate"><img id="pTechImg" src="img/tech_topspin.svg" alt="" width="240" height="160"></span>
+        <div>
+          <h2 id="hCue">จำไว้นะ</h2>
+          <p id="pCue">ปัดไม้จากล่างขึ้นบน ให้ลูกหมุนไปข้างหน้า</p>
+        </div>
+      </section>
+
+      <div class="stop-wrap">
+        <button id="btnStop" class="btn btn-stop" type="button"><svg class="ico" aria-hidden="true"><use href="#i-stop"/></svg><span id="btnStopLabel">หยุด</span></button>
+        <p class="stop-note">กดหยุดเพื่อดูสรุปผลรอบนี้</p>
       </div>
     </div>
-  </div>
-
-  <div class="action-dock">
-    <button id="btnStop" class="btn btn-stop btn-xl" type="button">หยุด</button>
   </div>
 </section>
 
-<!-- หน้าจอ 3: สรุปผล -->
+<!-- หน้าจอ 3: สรุปผล (app.js ตั้ง --c เป็นสีประจำท่าบน section นี้) -->
 <section id="scrSummary" class="screen" aria-labelledby="hSummary" hidden>
-  <h1 id="hSummary" class="screen-title">สรุปผลการฝึก</h1>
+  <div>
+    <h1 id="hSummary" class="result-title">สรุปผลการฝึก</h1>
+    <p id="sSub" class="result-sub">-</p>
+  </div>
 
-  <div class="summary-top">
-    <div class="ring ring-sm" style="--score:0">
-      <div class="ring-inner">
-        <span id="sScore" class="ring-score">-</span>
-        <span class="ring-unit">คะแนนรวม</span>
-      </div>
+  <div class="result-grid">
+    <div>
+      <section class="card result-hero" aria-label="คะแนนรอบนี้">
+        <div class="ring" style="--p: 0" data-empty>
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="51" pathLength="100"/><circle class="value" cx="60" cy="60" r="51" pathLength="100"/></svg>
+          <p class="ring-label"><b id="sScore" class="num">-</b><small>คะแนนรวม</small></p>
+        </div>
+        <div class="breakdown-wrap">
+          <dl class="breakdown">
+            <div class="metric metric-hit"><dt>ถูกท่า</dt><dd id="sCorrect" class="num">0/0</dd></div>
+            <div class="metric"><dt>ท่า</dt><dd id="sForm" class="num">-</dd></div>
+            <div class="metric"><dt>สม่ำเสมอ</dt><dd id="sCons" class="num">-</dd></div>
+            <div class="metric"><dt>แรงเฉลี่ย</dt><dd id="sPower" class="num">-</dd></div>
+          </dl>
+          <p class="formula">คะแนนรวม = ท่า 70% + สม่ำเสมอ 30% · แรงแสดงให้ดูเฉยๆ</p>
+        </div>
+      </section>
+
+      <section class="card coach" aria-labelledby="hCoach">
+        <div class="card-head"><h2 id="hCoach">สรุปรอบนี้</h2></div>
+        <p id="sText" class="advice-text">ยังไม่มีสวิงที่นับได้</p>
+        <p id="sVoiceNote" class="voice-note" role="alert" hidden></p>
+        <div class="coach-actions">
+          <button id="btnSpeak" class="btn btn-soft" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg>
+            ฟังสรุปเสียง
+          </button>
+          <button id="btnCloud" class="btn btn-line" type="button" hidden><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg>ขอคำแนะนำจาก AI</button>
+        </div>
+      </section>
     </div>
-    <div class="summary-facts">
-      <p class="fact"><span class="fact-key">ถูกท่า</span> <strong id="sCorrect" class="fact-val">0/0</strong> <span class="fact-key">ครั้ง</span></p>
-      <dl class="subs">
-        <div><dt>ท่า</dt><dd id="sForm">-</dd></div>
-        <div><dt>ความสม่ำเสมอ</dt><dd id="sCons">-</dd></div>
-        <div><dt>แรงเฉลี่ย</dt><dd id="sPower">-</dd></div>
-      </dl>
+
+    <div>
+      <section class="card" aria-labelledby="hBars">
+        <div class="card-head">
+          <h2 id="hBars">คะแนนท่ารายสวิง</h2>
+          <span class="muted">เรียงจากแรกไปล่าสุด</span>
+        </div>
+        <div id="sBars" class="bars bars-summary"></div>
+        <p class="legend legend-foot"><span><i></i>ถูกท่า</span><span><i class="miss"></i>ยังไม่ใช่ท่า</span></p>
+      </section>
+
+      <nav class="actions" aria-label="ทำต่อ">
+        <button id="btnAgain" class="btn btn-primary" type="button"><svg class="ico" aria-hidden="true"><use href="#i-replay"/></svg>ฝึกอีกครั้ง</button>
+        <button id="btnNew" class="btn btn-soft" type="button"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg>เปลี่ยนท่า</button>
+        <button id="btnExport" class="btn btn-soft" type="button"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>ส่งออกไฟล์</button>
+      </nav>
     </div>
-  </div>
-
-  <div class="panel">
-    <p class="label">คะแนนท่ารายสวิง</p>
-    <div id="sBars" class="bars bars-summary"></div>
-  </div>
-
-  <div class="panel advice">
-    <p id="sText" class="advice-text">ยังไม่มีสวิงที่นับได้</p>
-    <p id="sVoiceNote" class="voice-note" role="alert" hidden></p>
-    <button id="btnSpeak" class="btn btn-info" type="button">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>
-      ฟังสรุปเสียง
-    </button>
-    <button id="btnCloud" class="btn btn-ghost btn-ghost-info" type="button" hidden>ขอคำแนะนำจาก AI</button>
-  </div>
-
-  <div class="action-grid">
-    <button id="btnAgain" class="btn btn-primary btn-xl" type="button">ฝึกท่าเดิมอีกครั้ง</button>
-    <button id="btnNew" class="btn btn-ghost" type="button">เลือกท่าใหม่</button>
-    <button id="btnExport" class="btn btn-ghost" type="button">ส่งออกไฟล์</button>
   </div>
 </section>
 
@@ -195,20 +272,29 @@
   <div class="sheet-body">
     <div class="sheet-head">
       <h2 id="hSettings">ตั้งค่า</h2>
-      <button id="btnSettingsClose" class="btn btn-ghost" type="button">ปิด</button>
+      <button id="btnSettingsClose" class="btn btn-soft btn-sm" type="button">ปิด</button>
     </div>
 
     <section class="set-group">
       <h3>เสียง</h3>
       <label class="switch"><input type="checkbox" id="muteTick"> <span>ปิดเสียงติ๊กตอนนับสวิง</span></label>
-      <button id="btnVoiceTest" class="btn btn-info" type="button">ทดสอบเสียง</button>
+      <button id="btnVoiceTest" class="btn btn-soft" type="button"><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg>ทดสอบเสียง</button>
       <p id="voiceTestResult" class="small" role="status" hidden></p>
+    </section>
+
+    <section class="set-group">
+      <h3>ธีม</h3>
+      <div class="seg" role="group" aria-label="ธีมของแอป">
+        <button type="button" class="btn btn-soft" data-theme-pref="system" aria-pressed="false">ตามระบบ</button>
+        <button type="button" class="btn btn-soft" data-theme-pref="light" aria-pressed="false">สว่าง</button>
+        <button type="button" class="btn btn-soft" data-theme-pref="dark" aria-pressed="false">มืด</button>
+      </div>
     </section>
 
     <section class="set-group">
       <h3>โหมดสาธิต</h3>
       <p>ใช้ตอนไม้หรือบลูทูธมีปัญหา แอปจะเล่นข้อมูลการตีจริงที่บันทึกไว้ของผู้ตี p2 ตามท่าที่เลือกบนการ์ด แล้วเริ่มและหยุดฝึกให้เอง</p>
-      <button id="btnDemo" class="btn btn-info" type="button">โหมดสาธิต (ข้อมูลบันทึก)</button>
+      <button id="btnDemo" class="btn btn-soft" type="button"><svg class="ico" aria-hidden="true"><use href="#i-replay"/></svg>โหมดสาธิต (ข้อมูลบันทึก)</button>
       <p id="demoHint" class="small" role="status" hidden></p>
     </section>
 
@@ -228,6 +314,7 @@
         <div><dt>รุ่นโมเดล</dt><dd id="modelVer">-</dd></div>
         <div><dt>การปรับแกน</dt><dd id="calStatus">กำลังโหลด...</dd></div>
         <div><dt>อัตราข้อมูล</dt><dd><span id="sysRate">0</span> ตัวอย่าง/วินาที</dd></div>
+        <div><dt>ข้อมูลที่หายระหว่างส่ง</dt><dd><span id="lost">0</span> แถว</dd></div>
         <div><dt>การเคลื่อนไหวที่ไม่นับ</dt><dd><span id="sysIgnored">0</span> ครั้ง</dd></div>
         <div><dt>แรงดันแบตไม้</dt><dd id="sysBatt">-</dd></div>
       </dl>

@@ -25,7 +25,25 @@ function playerIds(athlete, demo) {
   return { csv: demo ? "demo" : "user", cloud: "p0" };
 }
 
-if (typeof module !== "undefined") module.exports = { CSV_HEADER: CSV_HEADER, csvEscape: csvEscape, buildCsv: buildCsv, playerIds: playerIds };
+// คลิปตัวอย่าง YouTube ต่อท่า (spec 5.4b): รับเฉพาะ https บน youtube.com / www. / m. (watch?v= หรือ shorts/) และ youtu.be
+var YOUTUBE_RE = /^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)[A-Za-z0-9_-]{1,64}(?:[?&][A-Za-z0-9_=&%.-]*)?$/;
+function isYoutubeUrl(url) {
+  return typeof url === "string" && YOUTUBE_RE.test(url);
+}
+
+// rules.card_video[tech] = [{title, url}] -> เฉพาะคลิปที่มีชื่อและ URL ผ่าน isYoutubeUrl (ไม่มีเลย = [])
+function videoLinks(rules, tech) {
+  var list = rules && rules.card_video && rules.card_video[tech];
+  if (!Array.isArray(list)) return [];
+  return list.filter(function (c) {
+    return c && typeof c.title === "string" && c.title.trim() && isYoutubeUrl(c.url);
+  }).map(function (c) { return { title: c.title, url: c.url }; });
+}
+
+if (typeof module !== "undefined") module.exports = {
+  CSV_HEADER: CSV_HEADER, csvEscape: csvEscape, buildCsv: buildCsv, playerIds: playerIds,
+  isYoutubeUrl: isYoutubeUrl, videoLinks: videoLinks
+};
 
 if (typeof document !== "undefined") (function () {
   "use strict";
@@ -73,7 +91,19 @@ if (typeof document !== "undefined") (function () {
   function show(phaseScreen) {
     ["scrPick", "scrPractice", "scrSummary"].forEach(function (id) { $(id).hidden = (id !== phaseScreen); });
     updateBadge();
+    scrollToTop();
+  }
+
+  // A new screen always opens at the top. On a phone the pick screen is long (scrolled to Start or to the ready
+  // panel); Chrome sometimes puts the old offset back one frame after the switch (seen: practice opened at
+  // scrollY 373 with the score ring cut off), so the reset is repeated on the next two frames.
+  function scrollToTop() {
     window.scrollTo(0, 0);
+    if (!window.requestAnimationFrame) return;
+    window.requestAnimationFrame(function () {
+      window.scrollTo(0, 0);
+      window.requestAnimationFrame(function () { window.scrollTo(0, 0); });
+    });
   }
 
   // Demo badge (in the sticky top bar): shown only while the session on screen came from recorded data.
@@ -95,36 +125,101 @@ if (typeof document !== "undefined") (function () {
   }
 
   // ---------- cards ----------
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function icon(name) {
+    var svg = document.createElementNS(SVG_NS, "svg"), use = document.createElementNS(SVG_NS, "use");
+    svg.setAttribute("class", "ico"); svg.setAttribute("aria-hidden", "true");
+    use.setAttribute("href", "#i-" + name);
+    svg.appendChild(use);
+    return svg;
+  }
+  function mk(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function techImg(t) {
+    var img = mk("img"); img.src = rules.card_img[t]; img.alt = ""; img.width = 240; img.height = 160;
+    return img;
+  }
+  function techColor(t) { return "var(--tech-" + t + ")"; }
+  // ลิงก์ YouTube ภายนอก: แท็บใหม่ ไม่ส่ง referrer ไม่ฝัง iframe (spec 5.4b)
+  function clipAnchor(clip, cls) {
+    var a = mk("a", cls);
+    a.href = clip.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    return a;
+  }
+
   function buildCards() {
     var box = $("cards");
     box.innerHTML = "";
     Practice.ALLOWED.forEach(function (t) {
-      var b = document.createElement("button");
-      b.className = "card"; b.type = "button";
+      var card = mk("div", "skill");
+      card.setAttribute("data-tech", t);
+      card.style.setProperty("--c", techColor(t));
+      var b = mk("button", "skill-pick"); b.type = "button";
       b.setAttribute("data-tech", t); b.setAttribute("aria-pressed", "false");
-      var img = document.createElement("img");
-      img.className = "card-img"; img.src = rules.card_img[t]; img.alt = ""; img.width = 240; img.height = 160;
-      var body = document.createElement("span"); body.className = "card-body";
-      [["card-name", techName(t)], ["card-en", t], ["card-desc", (rules.card_desc && rules.card_desc[t]) || ""]].forEach(function (p) {
-        var s = document.createElement("span"); s.className = p[0]; s.textContent = p[1]; body.appendChild(s);
-      });
-      b.appendChild(img); b.appendChild(body);
-      b.addEventListener("click", function () { selectTech(t); });
-      box.appendChild(b);
+      var plate = mk("span", "plate"); plate.appendChild(techImg(t));
+      var body = mk("span", "skill-body");
+      var name = mk("span", "skill-name", rules.names[t] || techName(t));
+      var sub = rules.card_sub && rules.card_sub[t];
+      if (sub) name.appendChild(mk("small", "", sub));
+      body.appendChild(name);
+      body.appendChild(mk("span", "skill-desc", (rules.card_desc && rules.card_desc[t]) || ""));
+      b.appendChild(plate); b.appendChild(body);
+      b.addEventListener("click", function () { selectTech(t); revealReady(); });
+      card.appendChild(b);
+      var clips = videoLinks(rules, t);
+      if (clips.length) { // ปุ่มบนการ์ดเปิดคลิปแรก และไม่เลือกการ์ด
+        var a = clipAnchor(clips[0], "clip-link");
+        a.setAttribute("aria-label", "ดูคลิปตัวอย่างท่า" + techName(t) + " เปิดใน YouTube ต้องต่ออินเทอร์เน็ต");
+        a.appendChild(icon("play")); a.appendChild(mk("span", "", "ดูคลิปตัวอย่าง"));
+        a.addEventListener("click", function (e) { e.stopPropagation(); });
+        card.appendChild(a);
+      }
+      box.appendChild(card);
     });
   }
 
   function selectTech(t) {
     state.target = t;
-    var cards = $("cards").querySelectorAll(".card");
-    for (var i = 0; i < cards.length; i++) cards[i].setAttribute("aria-pressed", cards[i].getAttribute("data-tech") === t ? "true" : "false");
+    var picks = $("cards").querySelectorAll(".skill-pick");
+    for (var i = 0; i < picks.length; i++) picks[i].setAttribute("aria-pressed", picks[i].getAttribute("data-tech") === t ? "true" : "false");
+    renderReady(t);
     updateStart();
+  }
+
+  // แผงพร้อมฝึก: ภาพใหญ่ คำแนะนำท่า รายการคลิปทุกคลิป (ไม่มีคลิป = ซ่อนส่วนคลิป)
+  function renderReady(t) {
+    var panel = $("readyPanel");
+    panel.style.setProperty("--c", techColor(t));
+    $("readyImg").src = rules.card_img[t];
+    $("readyName").textContent = techName(t);
+    $("readyTip").textContent = (rules.card_desc && rules.card_desc[t]) || "";
+    var list = $("readyClipList"), clips = videoLinks(rules, t);
+    list.innerHTML = "";
+    clips.forEach(function (c) {
+      var li = mk("li"), a = clipAnchor(c, "clip-row");
+      a.appendChild(icon("play")); a.appendChild(mk("span", "", c.title)); a.appendChild(icon("external"));
+      li.appendChild(a); list.appendChild(li);
+    });
+    $("readyClips").hidden = !clips.length;
+    panel.hidden = false;
+  }
+
+  // หลังแตะการ์ด: เลื่อนให้เห็นแผงพร้อมฝึก (มือถือการ์ดเรียงยาว แผงอยู่ใต้การ์ด)
+  function revealReady() {
+    var panel = $("readyPanel");
+    if (!panel.scrollIntoView) return;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try { panel.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" }); } catch (_) { panel.scrollIntoView(false); }
   }
 
   // ---------- bars ----------
   function fillBars(el, items) {
     el.innerHTML = "";
-    el.style.setProperty("--gap", items.length > 30 ? "1px" : (items.length > 16 ? "2px" : "4px")); // many swings must still fit
+    el.style.setProperty("--bar-gap", items.length > 30 ? "2px" : (items.length > 16 ? "4px" : "8px")); // many swings must still fit
     items.forEach(function (r) {
       var s = document.createElement("span");
       s.className = "bar" + (r.correct ? " bar-ok" : "");
@@ -134,7 +229,18 @@ if (typeof document !== "undefined") (function () {
     });
   }
 
-  function setRing(el, n) { el.closest(".ring").style.setProperty("--score", n); }
+  // วงแหวน SVG: --p = 0–100; data-empty ซ่อนเส้นค่า (หัวมนของเส้นยาว 0 จะกลายเป็นจุด)
+  function setRing(node, n) {
+    var ring = node.closest(".ring");
+    ring.style.setProperty("--p", n);
+    ring.toggleAttribute("data-empty", !(n > 0));
+  }
+
+  // "10/14" -> 10<small>/14</small>
+  function setFraction(node, k, n) {
+    node.textContent = String(k);
+    node.appendChild(mk("small", "", "/" + n));
+  }
 
   // ---------- practice ----------
   function startPractice() {
@@ -153,15 +259,17 @@ if (typeof document !== "undefined") (function () {
     state.phase = "practice";
     updateBadge();
     startMs = Date.now(); stopMs = 0;
+    $("scrPractice").style.setProperty("--c", techColor(t));
     $("pTechImg").src = rules.card_img[t];
     $("pTechName").textContent = techName(t);
+    $("pCue").textContent = (rules.card_desc && rules.card_desc[t]) || "";
     $("liveScore").textContent = "-"; setRing($("liveScore"), 0);
     $("liveTrend").textContent = TREND_TEXT.flat; $("liveTrend").setAttribute("data-dir", "flat");
     $("pCount").textContent = "0"; $("pCorrect").textContent = "0";
     $("barRow").innerHTML = "";
     $("lastTech").textContent = "-"; $("lastPower").textContent = "-";
     $("reconnectBar").hidden = state.connected || state.replaying;
-    $("btnStop").disabled = false; $("btnStop").textContent = "หยุด";
+    $("btnStop").disabled = false; $("btnStopLabel").textContent = "หยุด";
     $("sysIgnored").textContent = "0";
     show("scrPractice");
     updateStart();
@@ -224,7 +332,7 @@ if (typeof document !== "undefined") (function () {
     state.phase = "draining";
     stopMs = Date.now();
     state.session.stop(streamNow());
-    $("btnStop").disabled = true; $("btnStop").textContent = "กำลังสรุปผล...";
+    $("btnStop").disabled = true; $("btnStopLabel").textContent = "กำลังสรุปผล...";
     // Keep feeding rows: swings whose peak is before stopT are still accepted for drain_s seconds of STREAM time.
     // Wall-clock cap 2 x drain_s covers a stalled BLE link (stream time stops advancing); finishPractice runs once
     // after any queued async predictions have also completed.
@@ -252,8 +360,10 @@ if (typeof document !== "undefined") (function () {
       return Object.assign({}, r, { player: player, target: s.target });
     });
     var st = state.summaryStats = Practice.sessionStats(s.items, rules.score);
+    $("scrSummary").style.setProperty("--c", techColor(s.target));
+    $("sSub").textContent = techName(s.target) + " · " + st.n + " สวิง" + (state.demo ? " · สาธิต" : "");
     $("sScore").textContent = st.n ? st.score : "-"; setRing($("sScore"), st.n ? st.score : 0);
-    $("sCorrect").textContent = st.correct + "/" + st.n;
+    setFraction($("sCorrect"), st.correct, st.n);
     $("sForm").textContent = st.form === null ? "-" : Math.round(st.form);
     $("sCons").textContent = st.consistency === null ? "-" : Math.round(st.consistency);
     $("sPower").textContent = st.gyroMean === null ? "-" : Math.round(st.gyroMean) + " °/วิ"; // narrow tile: short unit
@@ -294,7 +404,7 @@ if (typeof document !== "undefined") (function () {
     var now = Date.now();
     while (rowTimes.length && now - rowTimes[0] > 2000) rowTimes.shift();
     var r = Math.round(rowTimes.length / 2);
-    $("rate").textContent = r; $("sysRate").textContent = r;
+    $("sysRate").textContent = r;
   }, 500);
 
   // ---------- voice (only "เชื่อมต่อแล้ว" on connect and the summary on tap) ----------
@@ -425,8 +535,11 @@ if (typeof document !== "undefined") (function () {
     var chip = $("battChip");
     chip.setAttribute("data-level", v.level);
     chip.setAttribute("aria-label", "แบตไม้ " + (v.level === "unknown" ? "ไม่ทราบ" : v.text) + (v.charging ? " กำลังชาร์จ" : ""));
-    $("batt").textContent = v.text;
-    $("battFill").setAttribute("width", String(typeof pct === "number" ? Math.round(28 * Math.max(0, Math.min(100, pct)) / 100) : 0));
+    var b = $("batt");
+    if (v.level === "unknown") b.textContent = v.text;
+    else { b.textContent = v.text.replace(/%$/, ""); b.appendChild(mk("small", "", "%")); } // 79<small>%</small>
+    // ช่องในตัวแบตกว้าง 26 หน่วย (viewBox 38×22)
+    $("battFill").setAttribute("width", String(typeof pct === "number" ? Math.round(260 * Math.max(0, Math.min(100, pct)) / 100) / 10 : 0));
     $("battBolt").toggleAttribute("hidden", !v.charging); // SVG ไม่มี property hidden ต้องสลับ attribute (css [hidden] ซ่อนให้)
     return v;
   }
@@ -499,12 +612,15 @@ if (typeof document !== "undefined") (function () {
     return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
   }
 
-  // After a replay ends, is cancelled or fails: a paddle that is still connected keeps its green status and its
-  // (disabled) Connect button, so a tap cannot drop the working link.
+  // After a replay ends, is cancelled or fails (state.replaying is already false): the Connect button and status
+  // come from UiState.bleView again, so a paddle that stayed connected gets its "ยกเลิกเชื่อมต่อ" button back.
+  // Without a paddle the replay's own message is shown; a demo never had a live link, so no reconnect bar.
   function replayEndedUi(text) {
-    if (state.connected) { setConn("เชื่อมต่อแล้ว", "on"); return; }
+    renderBle();
+    if (state.connected) return;
     setConn(text, "off");
-    if (PaddleBLE.isSupported()) $("btnConnect").disabled = false;
+    $("reconnectBar").hidden = true;
+    if (!PaddleBLE.isSupported()) $("btnConnect").disabled = true;
   }
 
   function runReplay(file) {
@@ -570,6 +686,22 @@ if (typeof document !== "undefined") (function () {
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
   window.exportCsv = exportCsv;
+
+  // ---------- theme ----------
+  function syncThemeButtons() {
+    var pref = Theme.get(window);
+    var btns = document.querySelectorAll("[data-theme-pref]");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-theme-pref") === pref ? "true" : "false");
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-theme-pref]"), function (b) {
+    b.addEventListener("click", function () {
+      Theme.set(b.getAttribute("data-theme-pref"), document, window);
+      syncThemeButtons();
+    });
+  });
+  syncThemeButtons();
 
   // ---------- settings sheet ----------
   function openSettings() {
