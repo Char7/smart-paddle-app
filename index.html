@@ -22,12 +22,21 @@
   <div class="topbar-row conn">
     <button id="btnConnect" class="btn btn-connect" type="button" disabled>
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
-      เชื่อมต่อไม้
+      <span id="btnConnectLabel">เชื่อมต่อไม้</span>
     </button>
     <div class="conn-info">
       <p class="conn-state"><span class="dot" aria-hidden="true"></span><span id="connStatus">ยังไม่เชื่อมต่อ</span></p>
-      <p class="conn-stats"><span id="rate">0</span>/วิ · แบต <span id="batt">-</span> · หาย <span id="lost">0</span></p>
+      <p class="conn-stats"><span id="rate">0</span>/วิ · หาย <span id="lost">0</span></p>
     </div>
+    <p id="battChip" class="batt" data-level="unknown" role="img" aria-label="แบตไม้ ไม่ทราบ">
+      <svg viewBox="0 0 40 24" width="40" height="24" aria-hidden="true">
+        <rect x="1" y="2" width="34" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
+        <rect x="36" y="8" width="3" height="8" rx="1" fill="currentColor"/>
+        <rect id="battFill" x="4" y="5" width="0" height="14" rx="2" fill="var(--batt-color)"/>
+        <path id="battBolt" hidden d="M21 4 11 14h7l-2 7 10-11h-7z" fill="#fff" stroke="#14213d" stroke-width="1" stroke-linejoin="round"/>
+      </svg>
+      <span id="batt" class="batt-text">—</span>
+    </p>
   </div>
   <p id="bleMsg" class="note note-warn" hidden></p>
   <!-- ป้ายสาธิต: อยู่ในแถบสถานะที่ติดด้านบน จึงเห็นได้ทุกหน้าจอระหว่างโหมดสาธิต -->
@@ -39,15 +48,6 @@
 <!-- หน้าจอ 1: เลือกท่า -->
 <section id="scrPick" class="screen" aria-labelledby="hPick">
   <h1 id="hPick" class="screen-title">เลือกท่าที่จะฝึก</h1>
-
-  <label class="field field-inline" for="player">
-    <span class="field-label">รหัสผู้ตี</span>
-    <select id="player">
-      <option value="p1">p1</option><option value="p2">p2</option><option value="p3">p3</option>
-      <option value="p4">p4</option><option value="p5">p5</option><option value="p6">p6</option>
-      <option value="p7">p7</option><option value="p8">p8</option><option value="p9">p9</option>
-    </select>
-  </label>
 
   <!-- app.js สร้างการ์ดใหม่ตอนเริ่มแอป การ์ดด้านล่างเป็นตัวอย่างสำหรับหน้าแบบไม่มี JS -->
   <div id="cards" class="cards">
@@ -173,6 +173,7 @@
 
   <div class="panel advice">
     <p id="sText" class="advice-text">ยังไม่มีสวิงที่นับได้</p>
+    <p id="sVoiceNote" class="voice-note" role="alert" hidden></p>
     <button id="btnSpeak" class="btn btn-info" type="button">
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>
       ฟังสรุปเสียง
@@ -200,6 +201,8 @@
     <section class="set-group">
       <h3>เสียง</h3>
       <label class="switch"><input type="checkbox" id="muteTick"> <span>ปิดเสียงติ๊กตอนนับสวิง</span></label>
+      <button id="btnVoiceTest" class="btn btn-info" type="button">ทดสอบเสียง</button>
+      <p id="voiceTestResult" class="small" role="status" hidden></p>
     </section>
 
     <section class="set-group">
@@ -226,6 +229,7 @@
         <div><dt>การปรับแกน</dt><dd id="calStatus">กำลังโหลด...</dd></div>
         <div><dt>อัตราข้อมูล</dt><dd><span id="sysRate">0</span> ตัวอย่าง/วินาที</dd></div>
         <div><dt>การเคลื่อนไหวที่ไม่นับ</dt><dd><span id="sysIgnored">0</span> ครั้ง</dd></div>
+        <div><dt>แรงดันแบตไม้</dt><dd id="sysBatt">-</dd></div>
       </dl>
       <p class="small">การปรับแกน: ระบบหมุนแกนเซนเซอร์ให้ตรงกับข้อมูลที่ใช้สอนโมเดล ถ้าสถานะเป็น "ไม่แน่นอน" แปลว่าตรวจแล้วแต่ผลยังไม่ชัดเจนนัก ระบบอาจทายท่าพลาดได้บ้าง</p>
       <p class="small">การเคลื่อนไหวที่ไม่นับ คือการขยับไม้ที่เบาเกินกว่าจะเป็นการตีจริง เช่น ถือไม้หรือหมุนไม้ในมือ</p>
@@ -259,6 +263,7 @@
 <script src="sound.js"></script>
 <script src="voice.js"></script>
 <script src="cloud.js"></script>
+<script src="ui_state.js"></script>
 <script src="app.js"></script>
 <script>
 if ("serviceWorker" in navigator) {

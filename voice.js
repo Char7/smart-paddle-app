@@ -1,6 +1,6 @@
 // voice.js — พูดคำแนะนำภาษาไทยด้วย speechSynthesis ของเบราว์เซอร์
 // Utterance: ในเบราว์เซอร์ใช้ SpeechSynthesisUtterance; ถ้าไม่มี (Node/เทส) ใช้ object {text, lang, voice, rate}
-// ตัวเลือก opts: {timeoutMs=2000, makeUtterance(text), onLate(info)}
+// ตัวเลือก opts: {timeoutMs=2000, makeUtterance(text), onLate(info), startTimeoutMs=1500, cancelGapMs=50, setTimer(fn,ms)}
 // ถ้าเสียงไทยโหลดหลัง timeout (init ได้ ok:false แล้ว) listener voiceschanged ยังอยู่: เจอเสียงเมื่อไรจะตั้ง ok=true และเรียก onLate({ok:true, voiceName})
 (function (root) {
   const NO_THAI_MSG =
@@ -62,15 +62,65 @@
       return { text };
     }
 
-    say(text) {
-      if (this.muted || !this.ok || !text) return false;
+    _prepare(text) {
       const u = this._utterance(text);
       u.text = text;
       u.lang = this.voice.lang || "th-TH";
       u.voice = this.voice;
       u.rate = 1.1;
+      return u;
+    }
+
+    // พูดสั้น ๆ แบบไม่ตรวจผล (เชื่อมต่อแล้ว ฯลฯ)
+    say(text) {
+      if (this.muted || !this.ok || !text) return false;
+      const u = this._prepare(text);
       this.synth.cancel(); // ตัดคิวเก่า ไม่ให้เสียงค้างตามหลังสวิง
       this.synth.speak(u);
+      return true;
+    }
+
+    // พูดพร้อมตรวจจับความล้มเหลวเงียบ: h = {onStart, onEnd, onFail(reason)}
+    // reason: "muted" | "no_voice" | "no_start" (ไม่มีเหตุการณ์ start ภายใน startTimeoutMs) | "error"
+    // cancel ก่อน แล้วรอ cancelGapMs จึง speak (กัน race ของ cancel-then-speak ใน Chrome/Edge)
+    speak(text, h) {
+      h = h || {};
+      const fail = (r) => { if (h.onFail) h.onFail(r); };
+      if (this.muted) { fail("muted"); return false; }
+      if (!this.ok || !text) { fail("no_voice"); return false; }
+      const o = this.opts;
+      const setTimer = o.setTimer || ((fn, ms) => setTimeout(fn, ms));
+      const startMs = o.startTimeoutMs === undefined ? 1500 : o.startTimeoutMs;
+      const gapMs = o.cancelGapMs === undefined ? 50 : o.cancelGapMs;
+      const seq = (this._seq = (this._seq || 0) + 1);
+      const u = this._prepare(text);
+      let started = false, settled = false;
+      const failOnce = (r) => {
+        if (settled) return;
+        settled = true;
+        try { this.synth.cancel(); } catch (_) { /* ignore */ }
+        fail(r);
+      };
+      const prevEnd = u.onend, prevErr = u.onerror;
+      u.onstart = () => { started = true; if (h.onStart && !settled) h.onStart(); };
+      u.onend = (e) => {
+        if (prevEnd) prevEnd.call(u, e);
+        if (settled) return;
+        settled = true;
+        if (h.onEnd) h.onEnd();
+      };
+      u.onerror = (e) => {
+        const code = e && e.error;
+        if (code === "canceled" || code === "interrupted") return u.onend(e); // กดหยุด/ตัดคิว ไม่ใช่ความล้มเหลว
+        if (prevErr) prevErr.call(u, e);
+        failOnce("error");
+      };
+      this.synth.cancel();
+      setTimer(() => {
+        if (this._seq !== seq || settled) return; // มี speak ใหม่แทนแล้ว
+        this.synth.speak(u);
+        setTimer(() => { if (!started) failOnce("no_start"); }, startMs);
+      }, gapMs);
       return true;
     }
 

@@ -40,6 +40,10 @@ function parseInfoText(text) {
     if (m) out.battPct = Number(m[1]);
     m = /batt_mv=(\d+)/.exec(line);
     if (m) out.battMv = Number(m[1]);
+    m = /\bchg=([01])\b/.exec(line);
+    if (m) out.charging = m[1] === "1";
+    m = /\bwake_src=(0x[0-9a-fA-F]+)/.exec(line);
+    if (m) out.wakeSrc = m[1];
     m = /^#\s*boot=(.*)$/.exec(line.trim());
     if (m) out.boot = m[1].trim();
   }

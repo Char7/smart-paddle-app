@@ -18,13 +18,19 @@ function buildCsv(records) {
   return lines.join("\r\n") + "\r\n";
 }
 
-if (typeof module !== "undefined") module.exports = { CSV_HEADER: CSV_HEADER, csvEscape: csvEscape, buildCsv: buildCsv };
+// Player ids: csv = label in CSV rows/file name, cloud = anonymous id sent to cloud AI (never the nickname).
+// athlete: {slot, nickname} or null (no athlete chosen yet).
+function playerIds(athlete, demo) {
+  if (athlete) return { csv: athlete.nickname, cloud: "p" + athlete.slot };
+  return { csv: demo ? "demo" : "user", cloud: "p0" };
+}
+
+if (typeof module !== "undefined") module.exports = { CSV_HEADER: CSV_HEADER, csvEscape: csvEscape, buildCsv: buildCsv, playerIds: playerIds };
 
 if (typeof document !== "undefined") (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var NO_BLE_MSG = "เบราว์เซอร์นี้ใช้บลูทูธไม่ได้ ใช้ Chrome บน Android หรือแอป Bluefy บน iPhone";
-  var NO_THAI_VOICE_MSG = "เครื่องนี้ไม่มีเสียงภาษาไทย: ตั้งค่า > ภาษา > เอาต์พุตการอ่านออกเสียง > ติดตั้งภาษาไทย";
   var TREND_TEXT = { up: "▲", down: "▼", flat: "●" };
   var LIVE_BARS = 10;
 
@@ -49,6 +55,18 @@ if (typeof document !== "undefined") (function () {
   function setConn(text, st) {
     $("connStatus").textContent = text;
     $("connStatus").setAttribute("data-state", st);
+  }
+  // ปุ่มเชื่อมต่อปุ่มเดียวสลับ เชื่อมต่อ/ยกเลิกเชื่อมต่อ ตามค่าจาก UiState.bleView
+  var userDisconnect = false; // true = ผู้ใช้กดยกเลิกเชื่อมต่อเอง (ไม่ใช่หลุด)
+  var connecting = false;
+  function renderBle() {
+    var v = UiState.bleView({ connected: !!state.connected, connecting: connecting, userDisconnect: userDisconnect, phase: state.phase });
+    setConn(v.status, v.statusKind);
+    $("btnConnectLabel").textContent = v.btnLabel;
+    $("btnConnect").setAttribute("data-action", v.btnAction);
+    $("btnConnect").disabled = !v.btnEnabled || state.replaying; // ต้องกดได้ตอนเชื่อมต่อแล้ว ไม่งั้นยกเลิกไม่ได้
+    $("reconnectBar").hidden = !v.showReconnectBar;
+    return v;
   }
 
   // ---------- screens ----------
@@ -227,8 +245,8 @@ if (typeof document !== "undefined") (function () {
     // Stop pressed by hand mid-replay: rows kept coming during the drain (as live), now end the replay
     if (state.replaying && state.cancelReplay) state.cancelReplay();
     state.phase = "summary";
-    var s = state.session, player = state.demo ? "p2" : $("player").value; // recorded demo data is p2's
-    state.player = player;
+    var s = state.session, ids = playerIds(null, state.demo), player = ids.csv; // Task 9 will pass the chosen athlete
+    state.playerIds = ids;
     $("btnCloud").disabled = false;
     state.records = s.items.map(function (r) {
       return Object.assign({}, r, { player: player, target: s.target });
@@ -243,6 +261,7 @@ if (typeof document !== "undefined") (function () {
     else $("sBars").innerHTML = '<p class="empty">ไม่มีสวิงที่นับได้ ลองสวิงให้เต็มวงและเร็วขึ้นอีกนิด แล้วฝึกอีกครั้ง</p>';
     state.summaryText = Practice.summaryParts(st, s.target, rules).text;
     $("sText").textContent = state.summaryText;
+    $("sVoiceNote").hidden = true;
     setSpeakLabel(false);
     updateCloudBtn();
     $("reconnectBar").hidden = true;
@@ -323,12 +342,51 @@ if (typeof document !== "undefined") (function () {
     var text = state.summaryText;
     if (!text) return;
     $("sText").textContent = text; // text is always shown, voice or not
+    var note = $("sVoiceNote");
+    note.hidden = true;
+    function failed(reason) {
+      speakingUtter = null; setSpeakLabel(false);
+      note.textContent = "เครื่องนี้เล่นเสียงพูดไม่ได้ อ่านสรุปด้านบนได้เลย\n" + voiceHelp() +
+        (reason === "no_start" || reason === "error" ? "\n(เสียงที่เลือกไว้ไม่ตอบสนอง ลองกด \"ทดสอบเสียง\" ในตั้งค่า)" : "");
+      note.hidden = false;
+    }
     function say() {
-      if (voice && voice.ok && voice.say(text)) { speakingUtter = lastUtter; setSpeakLabel(true); return; }
-      $("sText").textContent = text + "\n\n" + NO_THAI_VOICE_MSG;
+      if (!(voice && voice.ok)) { failed("no_voice"); return; }
+      if (voice.speak(text, { onFail: failed })) { speakingUtter = lastUtter; setSpeakLabel(true); }
     }
     if (voice && voice.ok) { say(); return; } // synchronous inside the tap (iOS)
     initVoice(false).then(say);
+  }
+
+  // วิธีติดตั้งเสียงไทยตามระบบของเครื่อง
+  function voiceHelp() {
+    var ua = navigator.userAgent || "";
+    if (/Android/i.test(ua)) return "Android: ตั้งค่า > ระบบ > ภาษาและการป้อนข้อมูล > เอาต์พุตการอ่านออกเสียง > ติดตั้งเสียงภาษาไทย";
+    if (/iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1))
+      return "iPad/iPhone: ตั้งค่า > การช่วยการเข้าถึง > เนื้อหาที่พูด > เสียง > ภาษาไทย แล้วดาวน์โหลดเสียง";
+    if (/Windows/i.test(ua)) return "Windows: ตั้งค่า > เวลาและภาษา > ภาษา > เพิ่มภาษาไทย แล้วเลือกติดตั้ง \"การอ่านออกเสียง\"";
+    return "ติดตั้งเสียงอ่านออกเสียงภาษาไทยในตั้งค่าระบบของเครื่อง";
+  }
+
+  // ปุ่ม "ทดสอบเสียง" ในตั้งค่า: พูดประโยคสั้นแล้วบอกชื่อเสียงหรือเหตุผลที่ล้ม
+  function testVoice() {
+    var out = $("voiceTestResult");
+    out.hidden = false; out.textContent = "กำลังทดสอบ...";
+    var done = function (msg) { out.textContent = msg; };
+    initVoice(false).then(function (r) {
+      if (!voice || !voice.ok) {
+        done(r && r.reason === "unsupported" ? "เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง" : "ไม่พบเสียงภาษาไทยในเครื่องนี้ " + voiceHelp());
+        return;
+      }
+      var name = voice.voice.name;
+      voice.speak("ทดสอบเสียงภาษาไทย", {
+        onStart: function () { done("เล่นเสียงได้ เสียงที่ใช้: " + name); },
+        onFail: function (reason) {
+          done(reason === "muted" ? "เสียงถูกปิดอยู่" :
+            "เสียง " + name + " ไม่ตอบสนอง (" + reason + ") ลองสลับเบราว์เซอร์หรือติดตั้งเสียงไทยในเครื่อง");
+        }
+      });
+    });
   }
 
   // ---------- cloud (optional) ----------
@@ -350,7 +408,7 @@ if (typeof document !== "undefined") (function () {
     $("btnCloud").disabled = true;
     $("sText").textContent = base + "\n\nกำลังขอคำแนะนำจาก AI...";
     var dur = Math.round(((stopMs || Date.now()) - startMs) / 1000);
-    var payload = state.stats.summary(state.player || $("player").value, dur, state.model.version);
+    var payload = state.stats.summary((state.playerIds || playerIds(null, state.demo)).cloud, dur, state.model.version);
     var r = await requestSummary(url, payload);
     if (state.session !== mine || state.phase !== "summary") return; // stale reply: a newer run owns the screen
     $("btnCloud").disabled = false;
@@ -359,38 +417,77 @@ if (typeof document !== "undefined") (function () {
   }
 
   // ---------- BLE ----------
+  var LOW_BATT_MSG = "แบตไม้ต่ำ ควรชาร์จ";
+  var lowBattWarned = false; // เตือนแบตต่ำครั้งเดียวต่อการเชื่อมต่อ
+  var lastCharging; // ค่า chg= ล่าสุด (เฟิร์มแวร์ v2 ไม่ส่ง = undefined)
+  function renderBatt(pct, charging) {
+    var v = UiState.battView(pct, charging);
+    var chip = $("battChip");
+    chip.setAttribute("data-level", v.level);
+    chip.setAttribute("aria-label", "แบตไม้ " + (v.level === "unknown" ? "ไม่ทราบ" : v.text) + (v.charging ? " กำลังชาร์จ" : ""));
+    $("batt").textContent = v.text;
+    $("battFill").setAttribute("width", String(typeof pct === "number" ? Math.round(28 * Math.max(0, Math.min(100, pct)) / 100) : 0));
+    $("battBolt").toggleAttribute("hidden", !v.charging); // SVG ไม่มี property hidden ต้องสลับ attribute (css [hidden] ซ่อนให้)
+    return v;
+  }
   function onInfo(text) {
     var p = parseInfoText(text);
-    if (p.battPct !== undefined) $("batt").textContent = p.battPct + "%" + (p.battMv !== undefined ? " (" + p.battMv + " mV)" : "");
-    else if (p.battMv !== undefined) $("batt").textContent = p.battMv + " mV";
+    if (p.charging !== undefined) lastCharging = p.charging;
+    if (p.battMv !== undefined) $("sysBatt").textContent = p.battMv + " mV";
+    if (p.battPct !== undefined) {
+      var v = renderBatt(p.battPct, lastCharging);
+      if (v.warnLow && !lowBattWarned) {
+        lowBattWarned = true;
+        $("bleMsg").textContent = LOW_BATT_MSG; $("bleMsg").hidden = false;
+      }
+    }
+  }
+
+  function disconnectByUser() {
+    if (state.phase === "practice") {
+      if (!confirm("หยุดฝึกและยกเลิกเชื่อมต่อ?")) return;
+      stopPractice();
+    }
+    userDisconnect = true;
+    if (ble) try { ble.disconnect(); } catch (_) { /* ignore */ }
+    state.connected = false;
+    renderBle();
+    updateStart();
+  }
+
+  function onConnectClick() {
+    if ($("btnConnect").getAttribute("data-action") === "disconnect") disconnectByUser(); else connect();
   }
 
   async function connect() {
     if (!PaddleBLE.isSupported()) { setConn(NO_BLE_MSG, "off"); return; }
     if ($("btnConnect").disabled) return;
+    userDisconnect = false; connecting = true;
+    lowBattWarned = false; lastCharging = undefined; // การเชื่อมต่อใหม่ = เตือนแบตต่ำได้อีกครั้ง (รีเซ็ตก่อนต่อ กันข้อมูลแรกมาก่อน)
+    renderBatt(undefined, undefined); // ล้างค่าแบตของการเชื่อมต่อก่อนหน้า
+    if ($("bleMsg").textContent === LOW_BATT_MSG) $("bleMsg").hidden = true;
     $("btnConnect").disabled = true; $("btnReconnect").disabled = true;
     initVoice(true); // synchronously inside the click = user gesture; says "เชื่อมต่อแล้ว" once voices load
     if (ble) { lostBase += ble.counter.lost; try { ble.disconnect(); } catch (_) { /* ignore */ } }
     var mine = ble = new PaddleBLE();
-    setConn("กำลังเชื่อมต่อ...", "busy");
+    renderBle();
     try {
       await mine.connect(function (rows) { if (ble === mine && !state.replaying) feedRows(rows); }, onInfo, function () {
         if (ble !== mine) return;
-        state.connected = false;
-        setConn("หลุดการเชื่อมต่อ กดเชื่อมต่อใหม่", "off");
+        state.connected = false; connecting = false;
+        renderBle(); // userDisconnect ตัดสินว่าเป็นหลุดจริง (แสดงแถบเชื่อมต่อใหม่ session ยังอยู่) หรือผู้ใช้กดเอง
         $("btnConnect").disabled = false; $("btnReconnect").disabled = false;
-        if (state.phase === "practice" || state.phase === "draining") $("reconnectBar").hidden = false; // session is kept
         updateStart();
       });
-      state.connected = true;
-      setConn("เชื่อมต่อแล้ว", "on");
-      $("reconnectBar").hidden = true;
+      state.connected = true; connecting = false;
+      renderBle();
       $("btnReconnect").disabled = false;
     } catch (e) {
       console.error("BLE connect failed:", e);
       try { mine.disconnect(); } catch (_) { /* ignore */ }
       if (ble === mine) { lostBase += mine.counter.lost; ble = null; }
-      state.connected = false;
+      state.connected = false; connecting = false;
+      renderBle();
       setConn("ยกเลิกการเชื่อมต่อ หรือไม่พบไม้ ลองกดเชื่อมต่อใหม่", "off");
       $("btnConnect").disabled = false; $("btnReconnect").disabled = false;
     }
@@ -468,7 +565,7 @@ if (typeof document !== "undefined") (function () {
     var blob = new Blob(["﻿" + buildCsv(state.records)], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = (state.demo ? "demo_" : "") + "paddle_" + (state.session ? state.session.target : "session") + "_" + (state.player || $("player").value) + ".csv";
+    a.download = (state.demo ? "demo_" : "") + "paddle_" + (state.session ? state.session.target : "session") + "_" + (state.playerIds || playerIds(null, state.demo)).csv + ".csv";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
@@ -530,7 +627,7 @@ if (typeof document !== "undefined") (function () {
     if (rp) runReplay(rp);
   }
 
-  $("btnConnect").addEventListener("click", connect);
+  $("btnConnect").addEventListener("click", onConnectClick);
   $("btnReconnect").addEventListener("click", function () { $("btnConnect").disabled = false; connect(); });
   $("btnStart").addEventListener("click", startPractice);
   $("btnDemo").addEventListener("click", function () {
@@ -552,6 +649,7 @@ if (typeof document !== "undefined") (function () {
   });
   $("btnNew").addEventListener("click", goPick);
   $("btnSpeak").addEventListener("click", speakSummary);
+  $("btnVoiceTest").addEventListener("click", testVoice);
   $("btnCloud").addEventListener("click", askCloud);
   $("btnExport").addEventListener("click", exportCsv);
   $("btnSettings").addEventListener("click", openSettings);
