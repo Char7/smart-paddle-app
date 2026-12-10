@@ -1,0 +1,13 @@
+package: onnxruntime-web
+version: 1.31.1
+tarball: https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.31.1.tgz
+license: MIT
+files:
+  ort.wasm.min.js: sha256=b8a78c408c40da65fdc8ba0846f7b2948e92a4c6d6b23cc8e4165e428ad95443 size=53796
+  ort-wasm-simd-threaded.mjs: sha256=30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3 size=24738
+  ort-wasm-simd-threaded.wasm: sha256=4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d size=14848852
+
+LOCAL PATCH (2026-12-10): in ort-wasm-simd-threaded.mjs the shared WebAssembly.Memory
+maximum was lowered from 65536 pages (4 GB) to 4096 pages (256 MB) because iPadOS Safari
+throws "RangeError: Out of memory" when reserving 4 GB, so no ONNX model could load.
+Patched ort-wasm-simd-threaded.mjs sha256=79b26546fb95b153122f69b668fdc7632cafb83ed398aa054601786bca251fcb

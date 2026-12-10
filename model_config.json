@@ -1,0 +1,7 @@
+{
+  "kind": "onnx",
+  "file": "models/cnn1d/model.onnx",
+  "meta": "models/cnn1d/meta.json",
+  "input": "raw100",
+  "name": "v2_cnn1d"
+}

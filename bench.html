@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>วัดความเร็วโมเดลบนโทรศัพท์ - ไม้ปิงปองอัจฉริยะ</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .bench-wrap { max-width: 780px; margin: 0 auto; padding: 16px; }
+  .bench-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.92rem; }
+  .bench-table th, .bench-table td { border-bottom: 1px solid rgba(255,255,255,0.12); padding: 8px 6px; text-align: left; }
+  .bench-table th { font-weight: 700; }
+  .bench-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+  .bench-nav { margin-bottom: 12px; display: inline-block; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-row">
+    <p class="brand">ไม้ปิงปอง<span class="brand-accent">อัจฉริยะ</span> · ทดสอบความเร็วโมเดล</p>
+    <a class="btn btn-ghost" href="index.html">กลับแอปฝึก</a>
+  </div>
+</header>
+
+<main class="bench-wrap">
+  <section class="panel">
+    <h1 class="screen-title">วัดความเร็วและตรวจสอบโมเดลบนโทรศัพท์</h1>
+    <p class="small">พบโมเดลใน <code>webapp/bench_models/manifest.json</code>: <strong id="benchModelCount">0</strong> รายการ (warm-up 20 ครั้ง, วัดจริง 200 ครั้ง; เกณฑ์: ขนาด &le; 30 MB, p95 &le; 200 ms, ผลต่าง Python &le; 1e-4)</p>
+    <p id="benchStatus" class="note" hidden></p>
+
+    <div class="bench-actions">
+      <button id="btnRunBench" class="btn btn-primary" type="button">วัดความเร็วทุกโมเดล</button>
+      <button id="btnUploadBench" class="btn btn-info" type="button" disabled>ส่งผลขึ้น Google Sheet</button>
+    </div>
+
+    <table class="bench-table">
+      <thead>
+        <tr>
+          <th>โมเดล</th>
+          <th>ขนาด</th>
+          <th>p50 (ms)</th>
+          <th>p95 (ms)</th>
+          <th>Max Diff</th>
+          <th>สถานะ</th>
+        </tr>
+      </thead>
+      <tbody id="benchRows"></tbody>
+    </table>
+  </section>
+
+  <section class="panel" style="margin-top: 16px;">
+    <h2>ตั้งค่า Apps Script (เก็บเฉพาะในเครื่องนี้)</h2>
+    <label class="field" for="benchUrl">
+      <span class="field-label">URL ของ Apps Script</span>
+      <input type="url" id="benchUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+    </label>
+    <label class="field" for="benchToken">
+      <span class="field-label">Token ลับ</span>
+      <input type="password" id="benchToken" autocomplete="off" spellcheck="false" placeholder="รหัสลับของ Apps Script">
+    </label>
+    <p class="small">ค่า URL และ Token เก็บใน <code>localStorage</code> ของเบราว์เซอร์เท่านั้น ไม่ถูกบันทึกลงในโค้ด</p>
+  </section>
+</main>
+
+<script src="vendor/ort/ort.wasm.min.js"></script>
+<script src="predict.js"></script>
+<script src="coach.js"></script>
+<script src="resample.js"></script>
+<script src="predictor.js"></script>
+<script src="bench.js"></script>
+</body>
+</html>

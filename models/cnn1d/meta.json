@@ -1,0 +1,36 @@
+{
+  "name": "cnn1d",
+  "kind": "onnx",
+  "input": "raw100",
+  "classes": [
+    "attack",
+    "block",
+    "flick",
+    "pendulum",
+    "push",
+    "short",
+    "topspin"
+  ],
+  "axis_map": [
+    [
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    [
+      0.0,
+      1.0,
+      0.0
+    ]
+  ],
+  "train_clip": {
+    "acc_g": 8,
+    "gyro_dps": 2000
+  },
+  "onnx_output": "probabilities"
+}

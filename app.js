@@ -30,7 +30,7 @@ if (typeof document !== "undefined") (function () {
 
   // phase: pick -> practice -> draining -> summary
   var state = window.__app = {
-    model: null, stats: null, session: null, target: null, phase: "pick",
+    model: null, predictor: null, predictQueue: null, stats: null, session: null, target: null, phase: "pick",
     connected: false, replaying: false, replayPending: false, demo: false, replayFile: null, replayDone: false,
     lost: 0, resets: 0, ticks: [], records: []
   };
@@ -149,10 +149,18 @@ if (typeof document !== "undefined") (function () {
     updateStart();
   }
 
-  function onStroke(stroke) {
-    var s = state.session;
-    if (!s || (state.phase !== "practice" && state.phase !== "draining")) return;
-    var res = Coach.classify(state.model, stroke, R);
+  function classifyFromProba(probs, classes, allowed) {
+    var al = allowed || Practice.ALLOWED;
+    var best = -1;
+    for (var i = 0; i < probs.length; i++) {
+      if (al.indexOf(classes[i]) < 0) continue;
+      if (best < 0 || probs[i] > probs[best]) best = i;
+    }
+    if (best < 0) return { tech: null, conf: 0, probs: probs };
+    return { tech: classes[best], conf: probs[best], probs: probs };
+  }
+
+  function applyStrokeResult(s, stroke, res) {
     var before = s.ignored;
     var rec = s.consider(stroke, res, state.model);
     if (s.ignored !== before) $("sysIgnored").textContent = s.ignored;
@@ -171,6 +179,28 @@ if (typeof document !== "undefined") (function () {
     tick.beep(rec.correct);
   }
 
+  // One ordered queue of async predictions. If a model call hangs, the whole chain stays blocked behind it, so
+  // stopPractice replaces the queue (abandoning the stuck call) instead of letting later sessions wait forever.
+  function makePredictQueue() {
+    return createOrderedRunner(async function (item) {
+      var s = item.session;
+      if (!s || state.session !== s || (state.phase !== "practice" && state.phase !== "draining")) return;
+      var probs = await state.predictor.proba(item.stroke.win);
+      if (!s || state.session !== s || (state.phase !== "practice" && state.phase !== "draining")) return;
+      var res = classifyFromProba(probs, state.model.classes, Practice.ALLOWED);
+      applyStrokeResult(s, item.stroke, res);
+    });
+  }
+
+  function onStroke(stroke) {
+    var s = state.session;
+    if (!s || (state.phase !== "practice" && state.phase !== "draining")) return;
+    if (!state.predictor || !state.predictQueue) return;
+    state.predictQueue.enqueue({ stroke: stroke, session: s }).catch(function (err) {
+      console.error("predict failed:", err);
+    });
+  }
+
   function stopPractice() {
     if (state.phase !== "practice") return; // Stop twice is ignored
     state.phase = "draining";
@@ -178,10 +208,15 @@ if (typeof document !== "undefined") (function () {
     state.session.stop(streamNow());
     $("btnStop").disabled = true; $("btnStop").textContent = "กำลังสรุปผล...";
     // Keep feeding rows: swings whose peak is before stopT are still accepted for drain_s seconds of STREAM time.
-    // Wall-clock cap 2 x drain_s covers a stalled BLE link (stream time stops advancing); finishPractice runs once.
+    // Wall-clock cap 2 x drain_s covers a stalled BLE link (stream time stops advancing); finishPractice runs once
+    // after any queued async predictions have also completed.
     var drainS = rules.swing_gate.drain_s, stopT = state.session.stopT, t0 = Date.now();
     drainTimer = setInterval(function () {
       if (state.phase !== "draining") { clearInterval(drainTimer); drainTimer = null; return; }
+      var qEmpty = !state.predictQueue || state.predictQueue.pendingCount() === 0;
+      // wait for queued predictions, but never forever: a hung model call must not freeze the summary (10 s cap)
+      if (!qEmpty && Date.now() - t0 < 10000) return;
+      if (!qEmpty) state.predictQueue = makePredictQueue(); // a call is stuck: later sessions must not queue behind it
       if (state.rowsDone || streamNow() >= stopT + drainS || Date.now() - t0 >= 2 * drainS * 1000) finishPractice();
     }, 50);
   }
@@ -467,9 +502,19 @@ if (typeof document !== "undefined") (function () {
       $("bleMsg").textContent = NO_BLE_MSG; $("bleMsg").hidden = false;
     } else setConn("ยังไม่เชื่อมต่อ", "off");
     try {
-      var rs = await Promise.all([fetch("model.json"), fetch("coach_rules.json")]);
+      var rs = await Promise.all([fetch("model_config.json"), fetch("coach_rules.json")]);
       if (!rs[0].ok || !rs[1].ok) throw new Error("HTTP " + rs[0].status + "/" + rs[1].status);
-      state.model = await rs[0].json(); rules = await rs[1].json();
+      var cfg = await rs[0].json();
+      rules = await rs[1].json();
+      state.predictor = await createPredictor(cfg, null, { wasmPaths: "vendor/ort/" });
+      state.model = {
+        version: state.predictor.version || cfg.name || "model",
+        classes: state.predictor.classes,
+        axis_map: state.predictor.axis_map || null,
+        calibration: state.predictor.calibration || null,
+        train_clip: state.predictor.train_clip || null
+      };
+      state.predictQueue = makePredictQueue();
     } catch (e) {
       setConn("โหลดโมเดลไม่ได้: " + e.message + " (ต้องเปิดผ่านเซิร์ฟเวอร์ ไม่ใช่เปิดไฟล์ตรง)", "off");
       $("btnConnect").disabled = true; return;
