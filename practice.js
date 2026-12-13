@@ -117,6 +117,20 @@ var Practice = (function () {
     return { result: result, advice: advice, cheer: cheer, text: [result, advice, cheer].join(" ") };
   }
 
+  // ระดับความยาก: ทับค่าบางตัวของ rules (swing_gate, unsure_mass) ตาม rules.difficulty.levels[level]; ไม่รู้จักระดับ -> ใช้ค่าเริ่มต้น; ไม่มี difficulty -> rules เดิม
+  function levelIds(rules) { var d = rules && rules.difficulty; return d && d.levels ? Object.keys(d.levels) : []; }
+  function rulesForLevel(rules, level) {
+    var d = rules && rules.difficulty;
+    if (!d || !d.levels) return rules;
+    var id = d.levels[level] ? level : d.default;
+    var o = d.levels[id];
+    if (!o) return rules;
+    var out = Object.assign({}, rules);
+    out.swing_gate = Object.assign({}, rules.swing_gate, o.swing_gate || {});
+    if (o.unsure_mass !== undefined) out.unsure_mass = o.unsure_mass;
+    return out;
+  }
+
   // One practice run. tS values are stream seconds (monotone across segmenter resets).
   function Session(target, rules) {
     this.target = target;
@@ -174,7 +188,7 @@ var Practice = (function () {
   return {
     ALLOWED: ALLOWED, allowedMass: allowedMass, gateOk: gateOk, pTargetOf: pTargetOf, isCorrect: isCorrect,
     consistencyOf: consistencyOf, scoreOf: scoreOf, liveScore: liveScore, trendOf: trendOf,
-    sessionStats: sessionStats, summaryParts: summaryParts,
+    sessionStats: sessionStats, summaryParts: summaryParts, levelIds: levelIds, rulesForLevel: rulesForLevel,
     Session: Session
   };
 })();

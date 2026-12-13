@@ -56,7 +56,7 @@ function videoLinks(rules, tech) {
 }
 
 // Same release number as the service worker cache name (sw.js CACHE = "smart-paddle-" + APP_VERSION); a test keeps them equal.
-var APP_VERSION = "v14";
+var APP_VERSION = "v15";
 var TECHS = ["topspin", "push", "block", "flick", "attack"];
 var HISTORY_CHART_N = 30; // rounds in the history line chart
 
@@ -667,7 +667,8 @@ if (typeof document !== "undefined") (function () {
     tick.unlock(); // inside the tap (or replay start): browsers allow audio only after a gesture
     startCheer(Date.now());
     var t = state.target;
-    state.session = new Practice.Session(t, rules);
+    state.session = new Practice.Session(t, Practice.rulesForLevel(rules, getLevel()));
+    state.session.level = getLevel();
     startMs = Date.now();
     startWallMs = (typeof performance !== "undefined" && performance.now) ? performance.now() : startMs;
     stopMs = 0; startIso = new Date(startMs).toISOString();
@@ -706,6 +707,27 @@ if (typeof document !== "undefined") (function () {
     }
     if (best < 0) return { tech: null, conf: 0, probs: probs };
     return { tech: classes[best], conf: probs[best], probs: probs };
+  }
+
+  // ระดับความยาก: เก็บในเครื่อง (ไม่ผูกกับนักกีฬา) ค่าเริ่มต้นตาม rules.difficulty.default
+  var LEVEL_KEY = "smartpaddle.level";
+  function getLevel() {
+    var ids = Practice.levelIds(rules), v = lsGet(LEVEL_KEY);
+    return ids.indexOf(v) >= 0 ? v : ((rules && rules.difficulty && rules.difficulty.default) || null);
+  }
+  function levelLabel(id) { var l = rules && rules.difficulty && rules.difficulty.levels && rules.difficulty.levels[id]; return l ? l.label : ""; }
+  function renderLevelUi() {
+    var box = $("levelSeg"), cur = getLevel(), ids = Practice.levelIds(rules);
+    box.innerHTML = "";
+    ids.forEach(function (id) {
+      var b = mk("button", "btn btn-soft", levelLabel(id));
+      b.type = "button"; b.setAttribute("data-level", id); b.setAttribute("aria-pressed", id === cur ? "true" : "false");
+      b.addEventListener("click", function () { lsSet(LEVEL_KEY, id); renderLevelUi(); });
+      box.appendChild(b);
+    });
+    var l = cur && rules.difficulty.levels[cur];
+    $("levelDesc").textContent = l ? l.desc + " (มีผลกับรอบฝึกถัดไป)" : "";
+    box.parentNode.hidden = !ids.length;
   }
 
   function cheerOn() { return lsGet(CHEER_ON_KEY) !== "0"; }
@@ -859,7 +881,7 @@ if (typeof document !== "undefined") (function () {
     });
     var st = state.summaryStats = Practice.sessionStats(s.items, rules.score);
     $("scrSummary").style.setProperty("--c", techColor(s.target));
-    $("sSub").textContent = techName(s.target) + (state.demo ? " · สาธิต" : (state.athlete ? " · " + state.athlete.nickname : ""));
+    $("sSub").textContent = techName(s.target) + (state.demo ? " · สาธิต" : (state.athlete ? " · " + state.athlete.nickname : "")) + (levelLabel(s.level) ? " · ระดับ" + levelLabel(s.level) : "");
     $("sScore").textContent = st.n ? st.score : "-"; setRing($("sScore"), st.n ? st.score : 0);
     $("sCorrect").textContent = String(st.correct);
     $("sForm").textContent = st.form === null ? "-" : Math.round(st.form);
@@ -1501,6 +1523,7 @@ if (typeof document !== "undefined") (function () {
       $("btnConnect").disabled = true; return;
     }
     state.rules = rules;
+    renderLevelUi();
     R = state.model.axis_map || null;
     setCalStatus();
     buildCards();

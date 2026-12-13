@@ -4,6 +4,14 @@
   "ratio_weak": 0.80,
   "swing_gate": { "gyro_min": 180, "acc_min": 1.5, "warmup_s": 1.0, "drain_s": 0.8, "recoil_window_s": 0.9, "recoil_ratio": 0.9 },
   "unsure_mass": 0.3,
+  "difficulty": {
+    "default": "easy",
+    "levels": {
+      "easy":   { "label": "ง่าย",  "desc": "นับทุกสวิงที่แรงพอ ไม่ตัดแรงสะบัดกลับ ไม่ขึ้น ยังดูไม่ออก (เหมือนรุ่นก่อนปรับ)", "swing_gate": { "recoil_window_s": 0 }, "unsure_mass": 0 },
+      "normal": { "label": "ปกติ",  "desc": "ตัดแรงสะบัดกลับที่ไม่ใช่สวิงใหม่ และขึ้น ยังดูไม่ออก เมื่อโมเดลไม่แน่ใจ", "swing_gate": {} },
+      "hard":   { "label": "ยาก",   "desc": "ต้องสวิงแรงและเต็มวงขึ้น (แรงหมุนอย่างน้อย 350 องศาต่อวินาที) นอกนั้นเหมือนระดับปกติ", "swing_gate": { "gyro_min": 350, "acc_min": 2.5 } }
+    }
+  },
   "score": { "form_w": 0.7, "cons_w": 0.3, "cv_zero": 0.5, "live_n": 5, "trend_pts": 5 },
   "names": {
     "topspin": "ท็อปสปิน",
