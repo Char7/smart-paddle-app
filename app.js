@@ -56,7 +56,7 @@ function videoLinks(rules, tech) {
 }
 
 // Same release number as the service worker cache name (sw.js CACHE = "smart-paddle-" + APP_VERSION); a test keeps them equal.
-var APP_VERSION = "v13";
+var APP_VERSION = "v14";
 var TECHS = ["topspin", "push", "block", "flick", "attack"];
 var HISTORY_CHART_N = 30; // rounds in the history line chart
 
@@ -725,14 +725,6 @@ if (typeof document !== "undefined") (function () {
 
   function renderCheerUi() {
     var avail = !!cheer.clips, on = cheerOn();
-    var btns = document.querySelectorAll(".cheer-toggle");
-    for (var i = 0; i < btns.length; i++) {
-      var b = btns[i];
-      b.hidden = !avail;
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-      var u = b.querySelector("use"); if (u) u.setAttribute("href", on ? "#i-sound" : "#i-sound-off");
-      var lab = b.querySelector(".cheer-label"); if (lab) lab.textContent = "เสียงให้กำลังใจ: " + (on ? "เปิด" : "ปิด");
-    }
     $("cheerOn").checked = on; $("cheerOn").disabled = !avail; $("cheerNote").hidden = avail;
     $("summaryVoiceOn").checked = summaryVoiceOn();
     $("btnSpeak").hidden = !summaryVoiceOn();
@@ -1578,9 +1570,6 @@ if (typeof document !== "undefined") (function () {
     lsSet(SUMMARY_VOICE_KEY, $("summaryVoiceOn").checked ? "1" : "0");
     if (!$("summaryVoiceOn").checked) stopSpeech();
     renderCheerUi();
-  });
-  Array.prototype.forEach.call(document.querySelectorAll(".cheer-toggle"), function (b) {
-    b.addEventListener("click", function () { setCheerOn(!cheerOn()); });
   });
   renderCheerUi();
   loadCheerManifest();

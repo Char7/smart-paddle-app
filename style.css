@@ -501,8 +501,6 @@ input::placeholder { color: var(--muted); }
 .session-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 4px; }
 .session-head h1 { font-size: 1.625rem; line-height: 1.35; }
 .session-head p { font-size: .9375rem; }
-.cheer-toggle { margin-left: auto; }
-.cheer-toggle[aria-pressed="false"] { opacity: .65; }
 
 .practice { display: grid; gap: var(--gap); }
 .practice-side { display: grid; gap: var(--gap); align-content: start; }
