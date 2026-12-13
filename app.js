@@ -56,7 +56,7 @@ function videoLinks(rules, tech) {
 }
 
 // Same release number as the service worker cache name (sw.js CACHE = "smart-paddle-" + APP_VERSION); a test keeps them equal.
-var APP_VERSION = "v17";
+var APP_VERSION = "v18";
 var TECHS = ["topspin", "push", "block", "flick", "attack"];
 var HISTORY_CHART_N = 30; // rounds in the history line chart
 
@@ -1549,6 +1549,21 @@ if (typeof document !== "undefined") (function () {
   var SYNC_DELAY_MS = 5000;
   // "redirect" = ล็อกอินแบบเปลี่ยนหน้า (ไม่ใช้หน้าต่างเด้ง) ตั้งเมื่อผู้ใช้กดลองแบบเปลี่ยนหน้า เพราะบางเบราว์เซอร์ (เช่น Bluefy) หน้าต่างไม่ส่งผลกลับ
   var LOGIN_FLOW_KEY = "smartpaddle.loginFlow";
+  // บันทึกการล็อกอินล่าสุด (เก็บ 12 บรรทัดในเครื่อง ไม่มีโทเค็น/อีเมล) ไว้ให้ผู้ใช้ถ่ายภาพส่งเมื่อล็อกอินไม่ผ่าน
+  var AUTH_LOG_KEY = "smartpaddle.authLog";
+  function renderAuthLog() {
+    var list = [];
+    try { list = JSON.parse(lsGet(AUTH_LOG_KEY) || "[]"); } catch (e) { list = []; }
+    $("acctLog").textContent = list.length ? list.join("\n") : "(ยังไม่มีบันทึก)";
+  }
+  function authLog(msg) {
+    try {
+      var list = JSON.parse(lsGet(AUTH_LOG_KEY) || "[]");
+      list.push(new Date().toTimeString().slice(0, 8) + " " + msg);
+      lsSet(AUTH_LOG_KEY, JSON.stringify(list.slice(-12)));
+    } catch (e) { /* บันทึกไม่ได้ก็ข้าม */ }
+    renderAuthLog();
+  }
   var redirectOffer = false; // true หลังล็อกอินแบบหน้าต่างล้มเหลว: แสดงปุ่มลองแบบเปลี่ยนหน้า
 
   function acctBusyNow() { return state.phase === "practice" || state.phase === "draining" || !!state.replaying; }
@@ -1595,6 +1610,8 @@ if (typeof document !== "undefined") (function () {
   async function renderAccount(preload) {
     if (!auth || !auth.available()) { $("acctGroup").hidden = true; return; }
     $("acctGroup").hidden = false;
+    $("acctVer").textContent = "รุ่นแอป " + APP_VERSION + " · ล็อกอินแบบ" + (lsGet(LOGIN_FLOW_KEY) === "redirect" ? "เปลี่ยนหน้า" : "หน้าต่างเด้ง");
+    renderAuthLog();
     var signedIn = accountSub !== null, connected = !!auth.current();
     var rem = Auth.lastAccount({ getItem: lsGet });
     $("acctEmail").hidden = !signedIn;
@@ -1625,7 +1642,8 @@ if (typeof document !== "undefined") (function () {
     if (r.ok) {
       try { await s.setMeta("lastSyncAt", iso); } catch (e) { /* ข้ามได้ */ }
       if (r.pulled > 0) { await reloadAthletes(); afterStoreSwitch(); }
-    } else syncErr = "สำรองไม่สำเร็จ: " + DriveSync.reasonText(r.reason);
+      authLog("สำรองขึ้น Drive ผ่าน ดึง " + r.pulled + " ส่ง " + r.pushed);
+    } else { syncErr = "สำรองไม่สำเร็จ: " + DriveSync.reasonText(r.reason); authLog("สำรองไม่ผ่าน: " + r.reason); }
     renderSyncStatus();
   }
 
@@ -1680,16 +1698,19 @@ if (typeof document !== "undefined") (function () {
     if (!navigator.onLine) { acctMsg("ต้องต่ออินเทอร์เน็ต", true); return; }
     if (lsGet(LOGIN_FLOW_KEY) === "redirect") { onSignInRedirectClick(); return; }
     $("btnSignIn").disabled = true; acctMsg("กำลังเปิดหน้าล็อกอิน Google …");
+    authLog("เริ่มล็อกอินแบบหน้าต่างเด้ง");
     var u;
     try { u = await auth.signIn(); }
     catch (e) {
       console.warn("ล็อกอินแบบหน้าต่างไม่สำเร็จ:", e && e.message, e && e.detail);
+      authLog("หน้าต่างเด้งล้มเหลว: " + (e && e.message) + (e && e.detail ? " รหัส " + e.detail : ""));
       redirectOffer = !(e && e.message === "offline");
       acctMsg(acctErrText(e), true); $("btnSignIn").disabled = false;
       $("btnSignInRedirect").hidden = !redirectOffer;
       return;
     }
     redirectOffer = false;
+    authLog("ล็อกอินแบบหน้าต่างเด้งผ่าน");
     $("btnSignIn").disabled = false;
     try { await applySignIn(u); }
     catch (e) { console.error("เปลี่ยนบัญชีไม่สำเร็จ:", e); acctMsg("เปลี่ยนบัญชีไม่สำเร็จ ข้อมูลเดิมยังอยู่ในเครื่อง", true); }
@@ -1700,6 +1721,7 @@ if (typeof document !== "undefined") (function () {
     if (acctBusyNow()) { acctMsg("กำลังฝึกอยู่ จบรอบก่อนแล้วค่อยล็อกอิน", true); return; }
     if (!navigator.onLine) { acctMsg("ต้องต่ออินเทอร์เน็ต", true); return; }
     lsSet(LOGIN_FLOW_KEY, "redirect");
+    authLog("เริ่มล็อกอินแบบเปลี่ยนหน้า redirect_uri=" + auth.redirectUri());
     acctMsg("กำลังพาไปหน้าล็อกอินของ Google …");
     try { auth.signInRedirect(); } catch (e) { acctMsg("เริ่มล็อกอินไม่สำเร็จ", true); }
   }
@@ -1751,7 +1773,11 @@ if (typeof document !== "undefined") (function () {
     if (!auth) return;
     // กลับมาจากหน้าล็อกอินของ Google (โหมดเปลี่ยนหน้า): รับผล เปิดบัญชี แล้วเปิดหน้าตั้งค่าให้เห็นผล
     var user = null, err = null;
+    var hashKeys = (location.hash || "").replace(/^#/, "").split("&").map(function (p) { return p.split("=")[0]; }).filter(Boolean);
     try { user = await auth.completeRedirect(); } catch (e) { err = e; }
+    if (hashKeys.indexOf("access_token") >= 0 || hashKeys.indexOf("error") >= 0) {
+      authLog("กลับจาก Google พร้อมคำตอบใน URL (" + hashKeys.join(",") + ") → " + (user ? "ผ่าน" : "ไม่ผ่าน " + (err && err.detail || "")));
+    }
     if (!user && !err) return;
     await state.athletesReady;
     openSettings();
@@ -1806,6 +1832,7 @@ if (typeof document !== "undefined") (function () {
   // ---------- boot ----------
   async function boot() {
     state.athletesReady = initAthletes().catch(athletesFallback); // ไม่รอ: โหลดรายชื่อนักกีฬาขนานกับโหลดโมเดล (เสร็จแล้ววาดเองและเรียก updateStart)
+    $("appVer").textContent = APP_VERSION;
     initAccount();
     if (!PaddleBLE.isSupported()) {
       setConn(NO_BLE_MSG, "off");

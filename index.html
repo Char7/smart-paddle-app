@@ -424,6 +424,7 @@
       <p class="small">ล็อกอินเพื่อสำรองรายชื่อนักกีฬาและประวัติการฝึกไว้ใน Google Drive ของคุณ ใช้ต่อได้เมื่อเปลี่ยนเครื่อง ไม่ล็อกอินก็ใช้แอปได้ตามปกติ แอปเห็นเฉพาะไฟล์สำรองของตัวเอง ไม่เห็นไฟล์อื่นใน Drive</p>
       <p id="acctEmail" class="acct-email" hidden></p>
       <p id="acctStatus" class="small" role="status" hidden></p>
+      <p id="acctVer" class="small"></p>
       <div class="btn-row">
         <button id="btnSignIn" class="btn btn-soft" type="button">เข้าสู่ระบบด้วย Google</button>
         <button id="btnSignInRedirect" class="btn btn-soft" type="button" hidden>ลองล็อกอินแบบเปลี่ยนหน้า</button>
@@ -431,6 +432,11 @@
         <button id="btnSignOut" class="btn btn-soft" type="button" hidden>ออกจากระบบ</button>
         <button id="btnAcctWipe" class="btn btn-soft" type="button" hidden>ลบข้อมูลบัญชีนี้ออกจากเครื่อง</button>
       </div>
+      <details id="acctLogBox">
+        <summary>รายละเอียดสำหรับแก้ปัญหา</summary>
+        <p class="small">บันทึกการล็อกอินล่าสุดในเครื่องนี้ ไม่มีรหัสผ่าน โทเค็น หรืออีเมล ถ่ายภาพหน้านี้ส่งให้ผู้พัฒนาได้</p>
+        <pre id="acctLog" class="acct-log"></pre>
+      </details>
     </section>
 
     <section class="set-group" id="backupGroup">
@@ -465,6 +471,7 @@
     <section class="set-group">
       <h3>ข้อมูลระบบ</h3>
       <dl class="sys">
+        <div><dt>รุ่นแอป</dt><dd id="appVer">-</dd></div>
         <div><dt>รุ่นโมเดล</dt><dd id="modelVer">-</dd></div>
         <div><dt>การปรับแกน</dt><dd id="calStatus">กำลังโหลด...</dd></div>
         <div><dt>อัตราข้อมูล</dt><dd><span id="sysRate">0</span> ตัวอย่าง/วินาที</dd></div>
