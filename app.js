@@ -56,7 +56,7 @@ function videoLinks(rules, tech) {
 }
 
 // Same release number as the service worker cache name (sw.js CACHE = "smart-paddle-" + APP_VERSION); a test keeps them equal.
-var APP_VERSION = "v16";
+var APP_VERSION = "v17";
 var TECHS = ["topspin", "push", "block", "flick", "attack"];
 var HISTORY_CHART_N = 30; // rounds in the history line chart
 
@@ -1547,6 +1547,9 @@ if (typeof document !== "undefined") (function () {
   // token อยู่ในหน่วยความจำ: โหลดหน้าใหม่แล้วต้องกด "เชื่อมต่อ Google อีกครั้ง" 1 ครั้ง (ข้อมูลในเครื่องยังใช้ได้ตามปกติ)
   var auth = null, syncBusy = false, syncTimer = null, syncErr = "";
   var SYNC_DELAY_MS = 5000;
+  // "redirect" = ล็อกอินแบบเปลี่ยนหน้า (ไม่ใช้หน้าต่างเด้ง) ตั้งเมื่อผู้ใช้กดลองแบบเปลี่ยนหน้า เพราะบางเบราว์เซอร์ (เช่น Bluefy) หน้าต่างไม่ส่งผลกลับ
+  var LOGIN_FLOW_KEY = "smartpaddle.loginFlow";
+  var redirectOffer = false; // true หลังล็อกอินแบบหน้าต่างล้มเหลว: แสดงปุ่มลองแบบเปลี่ยนหน้า
 
   function acctBusyNow() { return state.phase === "practice" || state.phase === "draining" || !!state.replaying; }
   function acctMsg(msg, bad) {
@@ -1556,7 +1559,8 @@ if (typeof document !== "undefined") (function () {
   }
   function acctErrText(e) {
     if (e && e.message === "offline") return "ต่อ Google ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่";
-    return "ล็อกอินไม่สำเร็จหรือถูกยกเลิก ลองอีกครั้ง ถ้าหน้าต่างล็อกอินไม่เด้ง ให้อนุญาตป๊อปอัปของเว็บนี้";
+    var code = e && e.detail ? " (รหัส: " + e.detail + ")" : "";
+    return "ล็อกอินไม่สำเร็จหรือถูกยกเลิก" + code + " ถ้าหน้าต่างล็อกอินไม่เด้งหรือไม่ส่งผลกลับ ให้กด \"ลองล็อกอินแบบเปลี่ยนหน้า\" ด้านล่าง";
   }
   function whenText(iso) {
     var d = new Date(iso), t = d.toTimeString().slice(0, 5), n = new Date();
@@ -1596,12 +1600,13 @@ if (typeof document !== "undefined") (function () {
     $("acctEmail").hidden = !signedIn;
     $("acctEmail").textContent = signedIn && rem ? rem.email : "";
     $("btnSignIn").hidden = connected;
+    $("btnSignInRedirect").hidden = connected || !redirectOffer;
     $("btnSignIn").textContent = signedIn ? "เชื่อมต่อ Google อีกครั้ง" : "เข้าสู่ระบบด้วย Google";
     $("btnSyncNow").hidden = !connected;
     $("btnSignOut").hidden = !signedIn;
     $("btnAcctWipe").hidden = !signedIn;
     await renderSyncStatus();
-    if (preload && !connected && navigator.onLine) auth.preload(); // โหลด GIS ไว้ให้ปุ่มล็อกอินเปิดหน้าต่างได้ทันทีเมื่อกด
+    if (preload && !connected && navigator.onLine && lsGet(LOGIN_FLOW_KEY) !== "redirect") auth.preload(); // โหลด GIS ไว้ให้ปุ่มล็อกอินเปิดหน้าต่างได้ทันทีเมื่อกด
   }
 
   async function syncNow(manual) {
@@ -1673,13 +1678,30 @@ if (typeof document !== "undefined") (function () {
   async function onSignInClick() {
     if (acctBusyNow()) { acctMsg("กำลังฝึกอยู่ จบรอบก่อนแล้วค่อยล็อกอิน", true); return; }
     if (!navigator.onLine) { acctMsg("ต้องต่ออินเทอร์เน็ต", true); return; }
+    if (lsGet(LOGIN_FLOW_KEY) === "redirect") { onSignInRedirectClick(); return; }
     $("btnSignIn").disabled = true; acctMsg("กำลังเปิดหน้าล็อกอิน Google …");
     var u;
     try { u = await auth.signIn(); }
-    catch (e) { acctMsg(acctErrText(e), true); $("btnSignIn").disabled = false; return; }
+    catch (e) {
+      console.warn("ล็อกอินแบบหน้าต่างไม่สำเร็จ:", e && e.message, e && e.detail);
+      redirectOffer = !(e && e.message === "offline");
+      acctMsg(acctErrText(e), true); $("btnSignIn").disabled = false;
+      $("btnSignInRedirect").hidden = !redirectOffer;
+      return;
+    }
+    redirectOffer = false;
     $("btnSignIn").disabled = false;
     try { await applySignIn(u); }
     catch (e) { console.error("เปลี่ยนบัญชีไม่สำเร็จ:", e); acctMsg("เปลี่ยนบัญชีไม่สำเร็จ ข้อมูลเดิมยังอยู่ในเครื่อง", true); }
+  }
+
+  // เปลี่ยนหน้าไปล็อกอินที่ Google แล้วกลับมาที่หน้านี้ (หน้าเว็บโหลดใหม่ ผลถูกรับใน initAccount)
+  function onSignInRedirectClick() {
+    if (acctBusyNow()) { acctMsg("กำลังฝึกอยู่ จบรอบก่อนแล้วค่อยล็อกอิน", true); return; }
+    if (!navigator.onLine) { acctMsg("ต้องต่ออินเทอร์เน็ต", true); return; }
+    lsSet(LOGIN_FLOW_KEY, "redirect");
+    acctMsg("กำลังพาไปหน้าล็อกอินของ Google …");
+    try { auth.signInRedirect(); } catch (e) { acctMsg("เริ่มล็อกอินไม่สำเร็จ", true); }
   }
 
   async function leaveAccount(note) {
@@ -1720,11 +1742,27 @@ if (typeof document !== "undefined") (function () {
       auth = Auth.create(await r.json(), {});
     } catch (e) { auth = null; } // ไม่มีไฟล์ตั้งค่า = ไม่แสดงส่วนล็อกอิน แอปใช้ได้ตามปกติ
     $("btnSignIn").addEventListener("click", onSignInClick);
+    $("btnSignInRedirect").addEventListener("click", onSignInRedirectClick);
     $("btnSyncNow").addEventListener("click", function () { syncNow(true); });
     $("btnSignOut").addEventListener("click", onSignOutClick);
     $("btnAcctWipe").addEventListener("click", onAcctWipeClick);
     window.addEventListener("online", scheduleSync);
     renderAccount();
+    if (!auth) return;
+    // กลับมาจากหน้าล็อกอินของ Google (โหมดเปลี่ยนหน้า): รับผล เปิดบัญชี แล้วเปิดหน้าตั้งค่าให้เห็นผล
+    var user = null, err = null;
+    try { user = await auth.completeRedirect(); } catch (e) { err = e; }
+    if (!user && !err) return;
+    await state.athletesReady;
+    openSettings();
+    if (err) {
+      redirectOffer = true;
+      await renderAccount(false); // วาดสถานะก่อน แล้วค่อยแสดงข้อความผิดพลาดทับ (ไม่ให้ถูกล้าง)
+      acctMsg(acctErrText(err), true);
+      return;
+    }
+    try { await applySignIn(user); }
+    catch (e) { console.error("เปลี่ยนบัญชีไม่สำเร็จ:", e); acctMsg("เปลี่ยนบัญชีไม่สำเร็จ ข้อมูลเดิมยังอยู่ในเครื่อง", true); }
   }
 
   // ---------- theme ----------
