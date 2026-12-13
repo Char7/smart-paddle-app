@@ -1,0 +1,486 @@
+{
+  "version": 1,
+  "voice": "Aoede",
+  "clips": [
+    {
+      "id": "start_01",
+      "group": "start",
+      "file": "start_01.mp3",
+      "text": "พร้อมแล้วใช่ไหม เริ่มฝึกได้เลย"
+    },
+    {
+      "id": "start_02",
+      "group": "start",
+      "file": "start_02.mp3",
+      "text": "หายใจลึก ๆ สบาย ๆ แล้วค่อยตีนะ"
+    },
+    {
+      "id": "start_03",
+      "group": "start",
+      "file": "start_03.mp3",
+      "text": "วันนี้มาสนุกกับการฝึกด้วยกัน"
+    },
+    {
+      "id": "start_04",
+      "group": "start",
+      "file": "start_04.mp3",
+      "text": "ตั้งใจแล้วสวิงตามจังหวะของตัวเอง"
+    },
+    {
+      "id": "start_05",
+      "group": "start",
+      "file": "start_05.mp3",
+      "text": "ไม้พร้อม ใจพร้อม ไปกันเถอะ"
+    },
+    {
+      "id": "start_06",
+      "group": "start",
+      "file": "start_06.mp3",
+      "text": "ค่อย ๆ เริ่มทีละสวิง ช้า ๆ ก็ได้"
+    },
+    {
+      "id": "start_07",
+      "group": "start",
+      "file": "start_07.mp3",
+      "text": "มาเริ่มฝึกกันเลย สู้ ๆ นะ"
+    },
+    {
+      "id": "first_good_01",
+      "group": "first_good",
+      "file": "first_good_01.mp3",
+      "text": "เยี่ยม เริ่มรอบนี้ได้สวยมาก"
+    },
+    {
+      "id": "first_good_02",
+      "group": "first_good",
+      "file": "first_good_02.mp3",
+      "text": "เริ่มต้นได้ดีจริง ๆ"
+    },
+    {
+      "id": "first_good_03",
+      "group": "first_good",
+      "file": "first_good_03.mp3",
+      "text": "นั่นแหละ ท่าแรกออกมาดีเลย"
+    },
+    {
+      "id": "first_good_04",
+      "group": "first_good",
+      "file": "first_good_04.mp3",
+      "text": "เปิดรอบได้สวยงาม"
+    },
+    {
+      "id": "first_good_05",
+      "group": "first_good",
+      "file": "first_good_05.mp3",
+      "text": "ได้แล้ว จับจังหวะได้ตั้งแต่ต้น"
+    },
+    {
+      "id": "first_good_06",
+      "group": "first_good",
+      "file": "first_good_06.mp3",
+      "text": "ดีใจด้วย ทำได้แล้วนะ"
+    },
+    {
+      "id": "first_good_07",
+      "group": "first_good",
+      "file": "first_good_07.mp3",
+      "text": "ว้าว ออกตัวได้ดีทีเดียว"
+    },
+    {
+      "id": "good_01",
+      "group": "good",
+      "file": "good_01.mp3",
+      "text": "ดีมาก"
+    },
+    {
+      "id": "good_02",
+      "group": "good",
+      "file": "good_02.mp3",
+      "text": "สวยงามมาก"
+    },
+    {
+      "id": "good_03",
+      "group": "good",
+      "file": "good_03.mp3",
+      "text": "แบบนี้แหละที่ใช่"
+    },
+    {
+      "id": "good_04",
+      "group": "good",
+      "file": "good_04.mp3",
+      "text": "เก่งจัง"
+    },
+    {
+      "id": "good_05",
+      "group": "good",
+      "file": "good_05.mp3",
+      "text": "นั่นไง ท่านี้ถูกแล้ว"
+    },
+    {
+      "id": "good_06",
+      "group": "good",
+      "file": "good_06.mp3",
+      "text": "ตีได้ตรงท่าดี"
+    },
+    {
+      "id": "good_07",
+      "group": "good",
+      "file": "good_07.mp3",
+      "text": "จังหวะดีเลย"
+    },
+    {
+      "id": "good_08",
+      "group": "good",
+      "file": "good_08.mp3",
+      "text": "ยอดเยี่ยม"
+    },
+    {
+      "id": "good_09",
+      "group": "good",
+      "file": "good_09.mp3",
+      "text": "ไม้นี้ออกมาสวย"
+    },
+    {
+      "id": "good_10",
+      "group": "good",
+      "file": "good_10.mp3",
+      "text": "ทำได้ดีเลย"
+    },
+    {
+      "id": "good_11",
+      "group": "good",
+      "file": "good_11.mp3",
+      "text": "ตั้งใจดีมาก"
+    },
+    {
+      "id": "good_12",
+      "group": "good",
+      "file": "good_12.mp3",
+      "text": "โอ้โห สวิงนี้คมกริบ"
+    },
+    {
+      "id": "good_13",
+      "group": "good",
+      "file": "good_13.mp3",
+      "text": "ใช่เลย ทำต่อแบบนี้"
+    },
+    {
+      "id": "good_14",
+      "group": "good",
+      "file": "good_14.mp3",
+      "text": "ตรงท่าเลย"
+    },
+    {
+      "id": "good_15",
+      "group": "good",
+      "file": "good_15.mp3",
+      "text": "ชอบความตั้งใจของเราจังเลย"
+    },
+    {
+      "id": "good_16",
+      "group": "good",
+      "file": "good_16.mp3",
+      "text": "สวิงดูสบายตา"
+    },
+    {
+      "id": "good_17",
+      "group": "good",
+      "file": "good_17.mp3",
+      "text": "ท่าสวยน่าภูมิใจ"
+    },
+    {
+      "id": "good_18",
+      "group": "good",
+      "file": "good_18.mp3",
+      "text": "เจ๋งไปเลย"
+    },
+    {
+      "id": "streak3_01",
+      "group": "streak3",
+      "file": "streak3_01.mp3",
+      "text": "ถูกท่าติดกันแล้ว เก่งมาก"
+    },
+    {
+      "id": "streak3_02",
+      "group": "streak3",
+      "file": "streak3_02.mp3",
+      "text": "ตีเข้าท่าติด ๆ กัน เยี่ยมเลย"
+    },
+    {
+      "id": "streak3_03",
+      "group": "streak3",
+      "file": "streak3_03.mp3",
+      "text": "กำลังมาแรงเลยนะ"
+    },
+    {
+      "id": "streak3_04",
+      "group": "streak3",
+      "file": "streak3_04.mp3",
+      "text": "ต่อเนื่องดีจัง"
+    },
+    {
+      "id": "streak3_05",
+      "group": "streak3",
+      "file": "streak3_05.mp3",
+      "text": "ได้จังหวะแล้ว ไปต่อกัน"
+    },
+    {
+      "id": "streak3_06",
+      "group": "streak3",
+      "file": "streak3_06.mp3",
+      "text": "ถูกท่ารวด ๆ กัน สวยงาม"
+    },
+    {
+      "id": "streak3_07",
+      "group": "streak3",
+      "file": "streak3_07.mp3",
+      "text": "เริ่มติดลมแล้วล่ะ"
+    },
+    {
+      "id": "streak5_01",
+      "group": "streak5",
+      "file": "streak5_01.mp3",
+      "text": "ถูกท่าติดกันหลายครั้ง สุดยอดไปเลย"
+    },
+    {
+      "id": "streak5_02",
+      "group": "streak5",
+      "file": "streak5_02.mp3",
+      "text": "ถูกท่ารวด ๆ ฝีมือดีจริง"
+    },
+    {
+      "id": "streak5_03",
+      "group": "streak5",
+      "file": "streak5_03.mp3",
+      "text": "ต่อเนื่องสุด ๆ ยอดเยี่ยม"
+    },
+    {
+      "id": "streak5_04",
+      "group": "streak5",
+      "file": "streak5_04.mp3",
+      "text": "ไม่พลาดเลย เก่งมาก"
+    },
+    {
+      "id": "streak5_05",
+      "group": "streak5",
+      "file": "streak5_05.mp3",
+      "text": "ร้อนแรงมาก ตีต่ออีกนะ"
+    },
+    {
+      "id": "streak5_06",
+      "group": "streak5",
+      "file": "streak5_06.mp3",
+      "text": "มือขึ้นแล้ว ลุยต่อกัน"
+    },
+    {
+      "id": "streak5_07",
+      "group": "streak5",
+      "file": "streak5_07.mp3",
+      "text": "โห ติดกันแบบสบาย ๆ เลย"
+    },
+    {
+      "id": "streak10_01",
+      "group": "streak10",
+      "file": "streak10_01.mp3",
+      "text": "ติดกันยาว ๆ สุดยอดมาก"
+    },
+    {
+      "id": "streak10_02",
+      "group": "streak10",
+      "file": "streak10_02.mp3",
+      "text": "ว้าว ต่อเนื่องยาวเลยทีเดียว"
+    },
+    {
+      "id": "streak10_03",
+      "group": "streak10",
+      "file": "streak10_03.mp3",
+      "text": "ฝีมือระดับแชมป์เลย"
+    },
+    {
+      "id": "streak10_04",
+      "group": "streak10",
+      "file": "streak10_04.mp3",
+      "text": "ต่อเนื่องได้ยาว น่าภูมิใจสุด ๆ"
+    },
+    {
+      "id": "streak10_05",
+      "group": "streak10",
+      "file": "streak10_05.mp3",
+      "text": "เก่งที่สุด ไม่หลุดเลย"
+    },
+    {
+      "id": "miss_soft_01",
+      "group": "miss_soft",
+      "file": "miss_soft_01.mp3",
+      "text": "ไม่เป็นไร ลองใหม่นะ"
+    },
+    {
+      "id": "miss_soft_02",
+      "group": "miss_soft",
+      "file": "miss_soft_02.mp3",
+      "text": "ตั้งท่าให้นิ่งก่อนสวิงก็ได้"
+    },
+    {
+      "id": "miss_soft_03",
+      "group": "miss_soft",
+      "file": "miss_soft_03.mp3",
+      "text": "ใจเย็น ๆ เอาใหม่ได้เลย"
+    },
+    {
+      "id": "miss_soft_04",
+      "group": "miss_soft",
+      "file": "miss_soft_04.mp3",
+      "text": "หายใจลึก ๆ แล้วลองอีกที"
+    },
+    {
+      "id": "miss_soft_05",
+      "group": "miss_soft",
+      "file": "miss_soft_05.mp3",
+      "text": "ค่อย ๆ ลองอีกครั้งนะ"
+    },
+    {
+      "id": "miss_soft_06",
+      "group": "miss_soft",
+      "file": "miss_soft_06.mp3",
+      "text": "ลองนึกถึงท่าในภาพตัวอย่างดู"
+    },
+    {
+      "id": "miss_soft_07",
+      "group": "miss_soft",
+      "file": "miss_soft_07.mp3",
+      "text": "ฝึกไปเรื่อย ๆ เดี๋ยวก็คล่อง"
+    },
+    {
+      "id": "miss_soft_08",
+      "group": "miss_soft",
+      "file": "miss_soft_08.mp3",
+      "text": "สู้ ๆ เราทำได้แน่"
+    },
+    {
+      "id": "miss_soft_09",
+      "group": "miss_soft",
+      "file": "miss_soft_09.mp3",
+      "text": "เริ่มใหม่ได้เสมอ"
+    },
+    {
+      "id": "miss_soft_10",
+      "group": "miss_soft",
+      "file": "miss_soft_10.mp3",
+      "text": "ผ่อนคลายแขนแล้วสวิงอีกครั้ง"
+    },
+    {
+      "id": "miss_soft_11",
+      "group": "miss_soft",
+      "file": "miss_soft_11.mp3",
+      "text": "ยังมีโอกาสอีกเยอะเลย"
+    },
+    {
+      "id": "miss_soft_12",
+      "group": "miss_soft",
+      "file": "miss_soft_12.mp3",
+      "text": "เอาใจช่วยอยู่ตรงนี้"
+    },
+    {
+      "id": "comeback_01",
+      "group": "comeback",
+      "file": "comeback_01.mp3",
+      "text": "กลับมาแล้ว เยี่ยมมาก"
+    },
+    {
+      "id": "comeback_02",
+      "group": "comeback",
+      "file": "comeback_02.mp3",
+      "text": "นั่นแหละ ทำได้แล้ว"
+    },
+    {
+      "id": "comeback_03",
+      "group": "comeback",
+      "file": "comeback_03.mp3",
+      "text": "ไม่ยอมแพ้จริง ๆ น่าชื่นชม"
+    },
+    {
+      "id": "comeback_04",
+      "group": "comeback",
+      "file": "comeback_04.mp3",
+      "text": "ฮึดสู้ได้ดีมาก"
+    },
+    {
+      "id": "comeback_05",
+      "group": "comeback",
+      "file": "comeback_05.mp3",
+      "text": "ลองใหม่แล้วได้ผลเลย"
+    },
+    {
+      "id": "comeback_06",
+      "group": "comeback",
+      "file": "comeback_06.mp3",
+      "text": "ความพยายามสำเร็จแล้วนะ"
+    },
+    {
+      "id": "comeback_07",
+      "group": "comeback",
+      "file": "comeback_07.mp3",
+      "text": "จับจังหวะกลับมาได้สวยงาม"
+    },
+    {
+      "id": "best_01",
+      "group": "best",
+      "file": "best_01.mp3",
+      "text": "ทำลายสถิติของตัวเองแล้ว"
+    },
+    {
+      "id": "best_02",
+      "group": "best",
+      "file": "best_02.mp3",
+      "text": "คะแนนดีที่สุดของตัวเองเลย"
+    },
+    {
+      "id": "best_03",
+      "group": "best",
+      "file": "best_03.mp3",
+      "text": "สถิติใหม่ เก่งกว่าครั้งก่อนอีก"
+    },
+    {
+      "id": "best_04",
+      "group": "best",
+      "file": "best_04.mp3",
+      "text": "ก้าวข้ามตัวเองได้แล้ว ยินดีด้วย"
+    },
+    {
+      "id": "best_05",
+      "group": "best",
+      "file": "best_05.mp3",
+      "text": "ภูมิใจในตัวเองมาก ๆ"
+    },
+    {
+      "id": "keep_going_01",
+      "group": "keep_going",
+      "file": "keep_going_01.mp3",
+      "text": "พร้อมเมื่อไหร่ก็ตีต่อได้เลย"
+    },
+    {
+      "id": "keep_going_02",
+      "group": "keep_going",
+      "file": "keep_going_02.mp3",
+      "text": "พักพอแล้วใช่ไหม มาตีกันต่อนะ"
+    },
+    {
+      "id": "keep_going_03",
+      "group": "keep_going",
+      "file": "keep_going_03.mp3",
+      "text": "พร้อมแล้วก็ลองอีกสักครั้งกัน"
+    },
+    {
+      "id": "keep_going_04",
+      "group": "keep_going",
+      "file": "keep_going_04.mp3",
+      "text": "ไม้รออยู่นะ มาสวิงกันเถอะ"
+    },
+    {
+      "id": "keep_going_05",
+      "group": "keep_going",
+      "file": "keep_going_05.mp3",
+      "text": "ค่อย ๆ กลับมาฝึกต่อได้เสมอ"
+    }
+  ]
+}

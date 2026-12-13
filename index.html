@@ -20,6 +20,7 @@
   <symbol id="i-bt" viewBox="0 0 24 24"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12.5 5v14l-5-4.5H4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.8 6.3a8 8 0 0 1 0 11.4"/></symbol>
+  <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12.5 5v14l-5-4.5H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3.5"/></symbol>
   <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4v4.5H9"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
@@ -27,6 +28,17 @@
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10"/><path d="M19.5 4.5 11 13"/><path d="M18 14v4a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 18V8a1.5 1.5 0 0 1 1.5-1.5h4"/></symbol>
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.5a12 12 0 0 1 17 0M6.5 12.8a7.6 7.6 0 0 1 11 0M9.5 16a3.3 3.3 0 0 1 5 0"/><circle cx="12" cy="19" r=".6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7.5 15l4-4.5 3 2.5 5-6"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-8.5"/><path d="M12 12.5C12 8.6 9.2 6 5 6c0 4 2.8 6.5 7 6.5z"/><path d="M12 10.5C12 6.6 14.6 4 19 4c0 4.4-2.8 6.5-7 6.5z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.2"/></symbol>
+  <symbol id="i-burst" viewBox="0 0 24 24"><path d="M12 1.5l2.4 7.1 7.1 2.4-7.1 2.4L12 20.5l-2.4-7.1L2.5 11l7.1-2.4z"/><path d="M19.5 17l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
 </svg>
 
 <!-- แถบบน: อยู่ทุกหน้าจอ -->
@@ -67,6 +79,23 @@
 <!-- หน้าจอ 1: เลือกท่า + แผงพร้อมฝึก -->
 <section id="scrPick" class="screen pick" aria-labelledby="hPick">
   <div class="pick-main">
+    <!-- ใครตีอยู่?: app.js วาดวงกลมชื่อเล่น (สูงสุด 4 คน) ตามที่เก็บในเครื่อง -->
+    <section id="whoCard" class="card who" aria-labelledby="hWho" hidden>
+      <div class="card-head">
+        <h2 id="hWho">ใครตีอยู่?</h2>
+        <div class="card-links">
+          <button id="btnHistory" class="link" type="button" aria-controls="scrHistory" hidden><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>ประวัติ</button>
+          <button id="btnManage" class="link" type="button" aria-controls="athleteSheet" hidden>จัดการ</button>
+        </div>
+      </div>
+      <div id="athletes" class="athletes" role="group" aria-labelledby="hWho"></div>
+      <div id="whoEmpty" class="who-empty" hidden>
+        <p>ยังไม่มีนักกีฬา เพิ่มชื่อเล่นของคนที่จะตี แอปจะแยกผลการฝึกให้แต่ละคน</p>
+        <button id="btnAddFirst" class="btn btn-primary" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>เพิ่มนักกีฬาคนแรก</button>
+      </div>
+      <p id="whoFull" class="small who-full" hidden>มีนักกีฬาครบ 4 คนแล้ว ลบคนเดิมใน "จัดการ" ก่อน จึงจะเพิ่มคนใหม่ได้</p>
+    </section>
+
     <div class="section-head">
       <h1 id="hPick" class="screen-title">เลือกท่าที่จะฝึก</h1>
       <p class="muted">แตะการ์ดท่าเพื่อเลือก</p>
@@ -139,6 +168,7 @@
 
     <div class="action-dock">
       <p id="startHint" class="hint">เชื่อมต่อไม้และเลือกท่าก่อน จึงจะเริ่มฝึกได้</p>
+      <button class="btn btn-soft btn-sm cheer-toggle" type="button" aria-pressed="true" hidden><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg><span class="cheer-label">เสียงให้กำลังใจ: เปิด</span></button>
       <button id="btnStart" class="btn btn-primary btn-xl" type="button" disabled>เริ่มฝึก</button>
     </div>
   </div>
@@ -149,6 +179,7 @@
   <div class="session-head">
     <h1 id="pTechName" class="screen-title tech-chip">ท็อปสปิน</h1>
     <p class="muted">กำลังฝึก</p>
+    <button class="btn btn-soft btn-sm cheer-toggle" type="button" aria-pressed="true" aria-label="เสียงให้กำลังใจ" hidden><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg></button>
   </div>
 
   <div id="reconnectBar" class="note note-warn reconnect" role="alert" hidden>
@@ -168,7 +199,6 @@
         </p>
       </div>
       <dl class="live-stats">
-        <div><dt>ตีแล้ว</dt><dd id="pCount" class="num">0</dd></div>
         <div class="hit"><dt>ถูกท่า</dt><dd id="pCorrect" class="num">0</dd></div>
       </dl>
     </section>
@@ -221,6 +251,25 @@
           <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="51" pathLength="100"/><circle class="value" cx="60" cy="60" r="51" pathLength="100"/></svg>
           <p class="ring-label"><b id="sScore" class="num">-</b><small>คะแนนรวม</small></p>
         </div>
+        <div class="hero-side">
+        <!-- EXP ของรอบนี้ (app.js เติมหลังบันทึกรอบสำเร็จ; โหมดสาธิต/ไม่มีนักกีฬา/ไม่มีสวิง = ซ่อน) -->
+        <div id="sGain" class="gain" role="status" hidden>
+          <p id="sLevelUp" class="badge badge-new" hidden><svg class="ico burst-ico" aria-hidden="true"><use href="#i-burst"/></svg><span id="sLevelUpText"></span></p>
+          <div id="sGainTop" class="gain-top">
+            <p id="sExp" class="gain-exp num"><span id="sExpNum">+0</span><small>EXP</small></p>
+            <p class="lv"><small>Lv</small><b id="sLv" class="num">1</b></p>
+          </div>
+          <p id="sLvDown" class="lvchange lvchange-down num" hidden><span id="sLvFrom" class="from"></span><svg class="ico" aria-hidden="true"><use href="#i-arrow-r"/></svg><span id="sLvTo" class="to"></span></p>
+          <dl id="sLedger" class="ledger" hidden>
+            <div><dt>ได้จากรอบนี้</dt><dd id="sLedGain" class="num"></dd></div>
+            <div><dt id="sLedRust"></dt><dd id="sLedLost" class="num"></dd></div>
+            <div class="total"><dt>รวม</dt><dd id="sLedNet" class="num"></dd></div>
+          </dl>
+          <p id="sExpMin" class="exp-min" hidden><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span id="sExpMinText"></span></p>
+          <div class="xp-bar" aria-hidden="true"><span id="sBar"></span></div>
+          <p class="exp-row"><span id="sExpOf"></span><span id="sExpNext"></span></p>
+          <p id="sRust" class="rust-note" hidden><svg class="ico" aria-hidden="true"><use href="#i-sprout"/></svg><span id="sRustText"></span></p>
+        </div>
         <div class="breakdown-wrap">
           <dl class="breakdown">
             <div class="metric metric-hit"><dt>ถูกท่า</dt><dd id="sCorrect" class="num">0/0</dd></div>
@@ -230,12 +279,14 @@
           </dl>
           <p class="formula">คะแนนรวม = ท่า 70% + สม่ำเสมอ 30% · แรงแสดงให้ดูเฉยๆ</p>
         </div>
+        </div>
       </section>
 
       <section class="card coach" aria-labelledby="hCoach">
         <div class="card-head"><h2 id="hCoach">สรุปรอบนี้</h2></div>
         <p id="sText" class="advice-text">ยังไม่มีสวิงที่นับได้</p>
         <p id="sVoiceNote" class="voice-note" role="alert" hidden></p>
+        <p id="sSaveNote" class="note note-warn save-note" role="status" hidden>บันทึกประวัติไม่สำเร็จ</p>
         <div class="coach-actions">
           <button id="btnSpeak" class="btn btn-soft" type="button">
             <svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg>
@@ -259,8 +310,63 @@
       <nav class="actions" aria-label="ทำต่อ">
         <button id="btnAgain" class="btn btn-primary" type="button"><svg class="ico" aria-hidden="true"><use href="#i-replay"/></svg>ฝึกอีกครั้ง</button>
         <button id="btnNew" class="btn btn-soft" type="button"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg>เปลี่ยนท่า</button>
+        <button id="btnChange" class="btn btn-soft" type="button"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>เปลี่ยนคน</button>
         <button id="btnExport" class="btn btn-soft" type="button"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>ส่งออกไฟล์</button>
       </nav>
+    </div>
+  </div>
+</section>
+
+<!-- หน้าจอ 4: ประวัติของนักกีฬาที่เลือก (กราฟคะแนนต่อท่า + รายการรอบฝึก) app.js วาดทั้งหมดจากที่เก็บในเครื่อง -->
+<section id="scrHistory" class="screen" aria-labelledby="histTitle" hidden>
+  <button id="btnHistBack" class="back" type="button"><svg class="ico" aria-hidden="true"><use href="#i-chev-l"/></svg>หน้าแรก</button>
+
+  <div class="hist-head">
+    <span id="histAvatar" class="avatar" aria-hidden="true" hidden></span>
+    <div>
+      <h1 id="histTitle" tabindex="-1">ประวัติ</h1>
+      <p id="histRange" class="muted" hidden></p>
+    </div>
+  </div>
+
+  <p id="histError" class="note note-warn" role="alert" hidden>อ่านประวัติไม่สำเร็จ ลองกลับหน้าแรกแล้วเปิดใหม่</p>
+  <p id="histNoAthlete" class="card empty-card" hidden>เลือกนักกีฬาก่อน</p>
+
+  <div id="histBody" class="history" hidden>
+    <dl class="totals">
+      <div class="card"><dt>รอบฝึก</dt><dd id="histRounds" class="num">0</dd></div>
+      <div class="card"><dt>ถูกท่าทั้งหมด</dt><dd id="histSwings" class="num">0</dd></div>
+      <div class="card"><dt>สัดส่วนถูกท่า</dt><dd id="histCorrect" class="num">-</dd></div>
+      <div class="card"><dt>คะแนนดีที่สุด</dt><dd id="histBest" class="num">-</dd></div>
+    </dl>
+
+    <div class="history-cols">
+      <section class="card" aria-labelledby="hChart">
+        <div class="card-head">
+          <h2 id="hChart">คะแนน 30 รอบล่าสุด</h2>
+          <span id="histChartSub" class="muted"></span>
+        </div>
+        <div id="histChips" class="chips" role="group" aria-label="เลือกท่าที่จะแสดง"></div>
+        <svg id="histChart" class="chart" viewBox="0 0 720 264" role="img" aria-label="กราฟคะแนน" hidden></svg>
+        <p id="histChartEmpty" class="empty-note" hidden>ยังไม่มีประวัติของท่านี้</p>
+      </section>
+
+      <section class="card" aria-labelledby="hList">
+        <div class="card-head">
+          <h2 id="hList">รอบฝึกล่าสุด</h2>
+          <span id="histListSub" class="muted"></span>
+        </div>
+        <table id="histTable" class="sessions">
+          <thead>
+            <tr><th>วันที่</th><th>ท่า</th><th class="n">ถูกท่า</th><th class="n">คะแนน</th><th class="n">EXP</th></tr>
+          </thead>
+          <tbody id="histRows"></tbody>
+        </table>
+        <p id="histListEmpty" class="empty-note" hidden>ยังไม่มีรอบฝึก</p>
+        <div id="histFoot" class="list-foot" hidden>
+          <button id="btnHistMore" class="link" type="button" aria-expanded="false"><span id="histMoreLabel"></span><svg class="ico" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+        </div>
+      </section>
     </div>
   </div>
 </section>
@@ -278,6 +384,9 @@
     <section class="set-group">
       <h3>เสียง</h3>
       <label class="switch"><input type="checkbox" id="muteTick"> <span>ปิดเสียงติ๊กตอนนับสวิง</span></label>
+      <label class="switch"><input type="checkbox" id="cheerOn"> <span>เปิดเสียงให้กำลังใจระหว่างฝึก</span></label>
+      <p id="cheerNote" class="small" hidden>ยังไม่มีคลิปเสียงให้กำลังใจในรุ่นนี้</p>
+      <label class="switch"><input type="checkbox" id="summaryVoiceOn"> <span>พูดสรุปหลังฝึก (ปุ่มฟังสรุปเสียง)</span></label>
       <button id="btnVoiceTest" class="btn btn-soft" type="button"><svg class="ico" aria-hidden="true"><use href="#i-sound"/></svg>ทดสอบเสียง</button>
       <p id="voiceTestResult" class="small" role="status" hidden></p>
     </section>
@@ -317,8 +426,11 @@
         <div><dt>ข้อมูลที่หายระหว่างส่ง</dt><dd><span id="lost">0</span> แถว</dd></div>
         <div><dt>การเคลื่อนไหวที่ไม่นับ</dt><dd><span id="sysIgnored">0</span> ครั้ง</dd></div>
         <div><dt>แรงดันแบตไม้</dt><dd id="sysBatt">-</dd></div>
+        <div><dt>เวลาทายบนบอร์ด</dt><dd id="sysInfer">-</dd></div>
+        <div><dt>หน่วยความจำบอร์ด</dt><dd id="sysHeap">-</dd></div>
       </dl>
       <p class="small">การปรับแกน: ระบบหมุนแกนเซนเซอร์ให้ตรงกับข้อมูลที่ใช้สอนโมเดล ถ้าสถานะเป็น "ไม่แน่นอน" แปลว่าตรวจแล้วแต่ผลยังไม่ชัดเจนนัก ระบบอาจทายท่าพลาดได้บ้าง</p>
+      <p id="levelNote" class="small" hidden></p>
       <p class="small">การเคลื่อนไหวที่ไม่นับ คือการขยับไม้ที่เบาเกินกว่าจะเป็นการตีจริง เช่น ถือไม้หรือหมุนไม้ในมือ</p>
     </section>
 
@@ -338,19 +450,60 @@
   </div>
 </div>
 
-<script src="vendor/ort/ort.wasm.min.js"></script>
-<script src="stream.js"></script>
-<script src="predict.js"></script>
-<script src="resample.js"></script>
+<!-- แผงจัดการนักกีฬา: เพิ่ม แก้ชื่อ/สี ลบ (ลบแบบทำเครื่องหมาย ข้อมูลยังอยู่ในเครื่อง) -->
+<div id="athleteSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="hAthSheet" hidden>
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <h2 id="hAthSheet">จัดการนักกีฬา</h2>
+      <button id="btnAthClose" class="btn btn-soft btn-sm" type="button">ปิด</button>
+    </div>
+
+    <p id="storeNote" class="note note-warn" role="status" hidden>ข้อมูลนักกีฬาจะไม่ถูกเก็บไว้เมื่อปิดแอป</p>
+
+    <section class="set-group" aria-labelledby="hAthList">
+      <div class="card-head">
+        <h3 id="hAthList">นักกีฬาในเครื่องนี้</h3>
+        <span id="athCount" class="muted num">0 / 4 คน</span>
+      </div>
+      <ul id="athList" class="ath-list"></ul>
+      <button id="btnAthAdd" class="btn btn-soft" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>เพิ่มนักกีฬา</button>
+      <p id="athFull" class="small" hidden>มีนักกีฬาครบ 4 คนแล้ว ต้องลบคนเดิมก่อน จึงจะเพิ่มคนใหม่ได้</p>
+    </section>
+
+    <form id="athForm" class="set-group" novalidate hidden>
+      <h3 id="athFormTitle">เพิ่มนักกีฬา</h3>
+      <label class="field" for="athName">
+        <span class="field-label">ชื่อเล่น</span>
+        <input type="text" id="athName" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="athHelp athError">
+      </label>
+      <p id="athHelp" class="small">ใช้ชื่อเล่นเท่านั้น ไม่เกิน 12 ตัวอักษร ไม่ต้องใส่ชื่อจริง</p>
+      <p id="athError" class="field-error" role="alert" hidden></p>
+      <div class="field">
+        <span id="athColorLabel" class="field-label">สีประจำตัว</span>
+        <div id="athColors" class="swatches" role="group" aria-labelledby="athColorLabel"></div>
+      </div>
+      <div class="form-actions">
+        <button id="btnAthSave" class="btn btn-primary" type="submit">บันทึก</button>
+        <button id="btnAthCancel" class="btn btn-soft" type="button">ยกเลิก</button>
+      </div>
+      <button id="btnAthDelete" class="btn btn-line btn-danger" type="button" hidden>ลบนักกีฬาคนนี้</button>
+    </form>
+  </div>
+</div>
+
 <script src="ble.js"></script>
-<script src="live_segmenter.js"></script>
 <script src="coach.js"></script>
-<script src="predictor.js"></script>
 <script src="practice.js"></script>
 <script src="sound.js"></script>
+<script src="encourage.js"></script>
+<script src="cheer_player.js"></script>
 <script src="voice.js"></script>
 <script src="cloud.js"></script>
 <script src="ui_state.js"></script>
+<script src="store.js"></script>
+<script src="athletes.js"></script>
+<script src="chart.js"></script>
+<script src="progress.js"></script>
 <script src="app.js"></script>
 <script>
 if ("serviceWorker" in navigator) {

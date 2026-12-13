@@ -2,7 +2,8 @@
   "low_conf": 0.45,
   "ratio_strong": 1.15,
   "ratio_weak": 0.80,
-  "swing_gate": { "gyro_min": 180, "acc_min": 1.5, "warmup_s": 1.0, "drain_s": 0.8 },
+  "swing_gate": { "gyro_min": 180, "acc_min": 1.5, "warmup_s": 1.0, "drain_s": 0.8, "recoil_window_s": 0.9, "recoil_ratio": 0.9 },
+  "unsure_mass": 0.3,
   "score": { "form_w": 0.7, "cons_w": 0.3, "cv_zero": 0.5, "live_n": 5, "trend_pts": 5 },
   "names": {
     "topspin": "ท็อปสปิน",
@@ -68,7 +69,7 @@
     "attack": "ลองเหวี่ยงไม้ไปข้างหน้าให้เต็มวง แล้วตีลูกตรงๆ"
   },
   "summary": {
-    "result": "วันนี้ฝึก{name} {n} ครั้ง ถูกท่า {k} ครั้ง ได้ {score} คะแนน",
+    "result": "วันนี้ฝึก{name} ถูกท่า {k} ครั้ง ได้ {score} คะแนน",
     "none": "ยังไม่มีการตีที่นับได้ ลองสวิงให้เต็มวงแล้วฝึกอีกครั้งนะ",
     "advice_cons": "ลองตีให้แรงเท่าๆ กันทุกครั้ง",
     "advice_improve": "ช่วงหลังดีขึ้นกว่าช่วงแรก เก่งมาก",
@@ -83,6 +84,16 @@
     "strong": "{name} แรงดีมาก",
     "normal": "{name} ดีแล้ว",
     "weak": "{name} ลองเร่งความเร็วไม้อีกนิด",
-    "first": "{name}"
+    "first": "{name}",
+    "rust": "ห่างท่านี้ไป {days} วัน ฝีมือลดลงนิดหน่อย (−{lost} EXP) ซ้อมต่ออีก 2–3 รอบจะกลับมา",
+    "level_up": "เลเวลขึ้น! Lv {from} → {to}",
+    "stale": "ไม่ได้ซ้อมนาน",
+    "level_note": "เลเวลดูจากการทายของโมเดล ซึ่งถูกกับผู้ตีใหม่ราวครึ่งหนึ่ง ใช้ดูแนวโน้มการฝึก ไม่ใช่คำตัดสินของโค้ช",
+    "exp_min": "ฝึกอย่างน้อย 3 สวิงจึงจะได้ EXP"
+  },
+  "progress": {
+    "min_swings": 3, "exp_correct": 10, "exp_miss": 1, "bonus": [[80, 20], [60, 10]],
+    "cap_per_session": 300, "level_base": 100, "level_step": 50, "level_max": 30,
+    "rust_days": 14, "rust_ramp_days": 28, "rust_min_swings": 6, "rust_acc_below": 0.4, "rust_exp_per_miss": 3
   }
 }

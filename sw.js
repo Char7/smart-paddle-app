@@ -1,6 +1,6 @@
-/* Service worker: cache-first, ใช้งานออฟไลน์ได้
+/* Service worker: cache-first, ใช้งานออฟไลน์ได้ (Firmware v3 Edge AI — ไม่ต้องโหลด WASM/ONNX 14.8 MB)
  * เปลี่ยนค่า CACHE ทุกครั้งที่แก้ไฟล์แอป (ดู webapp/README.md) */
-var CACHE = "smart-paddle-v10";
+var CACHE = "smart-paddle-v12";
 var FILES = [
   "./",
   "index.html",
@@ -9,37 +9,30 @@ var FILES = [
   "theme.js",
   "app.js",
   "ui_state.js",
-  "stream.js",
-  "predict.js",
-  "resample.js",
-  "predictor.js",
+  "store.js",
+  "athletes.js",
+  "chart.js",
+  "progress.js",
   "bench.js",
   "ble.js",
-  "live_segmenter.js",
   "coach.js",
   "practice.js",
   "sound.js",
+  "encourage.js",
+  "cheer_player.js",
   "voice.js",
   "cloud.js",
-  "model.json",
-  "models/cnn1d/model.onnx",
-  "models/cnn1d/meta.json",
-  "model_config.json",
   "coach_rules.json",
-  "vendor/ort/ort.wasm.min.js",
-  "vendor/ort/ort-wasm-simd-threaded.mjs",
-  "vendor/ort/ort-wasm-simd-threaded.wasm",
-  "vendor/ort/VERSION.txt",
   "img/tech_topspin.svg",
   "img/tech_push.svg",
   "img/tech_block.svg",
   "img/tech_flick.svg",
   "img/tech_attack.svg",
-  "demo/stream_topspin_p2_1.json",
-  "demo/stream_push_p2_1.json",
-  "demo/stream_block_p2_1.json",
-  "demo/stream_flick_p2_1.json",
-  "demo/stream_attack_p2_1.json",
+  "demo/strokes_topspin_p2_1.json",
+  "demo/strokes_push_p2_1.json",
+  "demo/strokes_block_p2_1.json",
+  "demo/strokes_flick_p2_1.json",
+  "demo/strokes_attack_p2_1.json",
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png"
@@ -70,7 +63,7 @@ self.addEventListener("fetch", function (e) {
   e.respondWith(caches.match(req).then(function (hit) {
     if (hit) return hit;
     return fetch(req).then(function (res) {
-      if (res && res.ok && url.pathname.indexOf("/tests/fixtures/") !== -1) { // runtime cache เฉพาะไฟล์ replay
+      if (res && res.ok && (url.pathname.indexOf("/tests/fixtures/") !== -1 || url.pathname.indexOf("/audio/cheer/") !== -1)) { // runtime cache เฉพาะไฟล์ replay และคลิปเสียงให้กำลังใจ
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put(req, copy); });
       }

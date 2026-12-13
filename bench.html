@@ -1,72 +1,67 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>วัดความเร็วโมเดลบนโทรศัพท์ - ไม้ปิงปองอัจฉริยะ</title>
-<link rel="stylesheet" href="style.css">
-<style>
-  .bench-wrap { max-width: 780px; margin: 0 auto; padding: 16px; }
-  .bench-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.92rem; }
-  .bench-table th, .bench-table td { border-bottom: 1px solid rgba(255,255,255,0.12); padding: 8px 6px; text-align: left; }
-  .bench-table th { font-weight: 700; }
-  .bench-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
-  .bench-nav { margin-bottom: 12px; display: inline-block; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ทดสอบประสิทธิภาพบอร์ด StickS3 ↔ Dashboard (v3)</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+  <script>Theme.apply(document, window);</script>
+  <style>
+    .bench-wrap { max-width: 820px; margin: 16px auto; padding: 0 16px 40px; }
+    .bench-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+    .bench-card { background: var(--card, #181c24); border: 1px solid var(--line, #2a3140); border-radius: 12px; padding: 12px; }
+    .bench-card dt { font-size: 0.8rem; opacity: 0.75; margin: 0 0 4px; }
+    .bench-card dd { font-size: 1.25rem; font-weight: 700; margin: 0; }
+    .bench-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .bench-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 12px; }
+    .bench-table th, .bench-table td { border-bottom: 1px solid var(--line, #2a3140); padding: 6px 8px; text-align: left; }
+    .bench-status { padding: 8px 12px; border-radius: 8px; background: var(--card, #181c24); margin: 10px 0; font-size: 0.92rem; }
+  </style>
 </head>
 <body>
-<header class="topbar">
-  <div class="topbar-row">
-    <p class="brand">ไม้ปิงปอง<span class="brand-accent">อัจฉริยะ</span> · ทดสอบความเร็วโมเดล</p>
-    <a class="btn btn-ghost" href="index.html">กลับแอปฝึก</a>
-  </div>
-</header>
-
-<main class="bench-wrap">
-  <section class="panel">
-    <h1 class="screen-title">วัดความเร็วและตรวจสอบโมเดลบนโทรศัพท์</h1>
-    <p class="small">พบโมเดลใน <code>webapp/bench_models/manifest.json</code>: <strong id="benchModelCount">0</strong> รายการ (warm-up 20 ครั้ง, วัดจริง 200 ครั้ง; เกณฑ์: ขนาด &le; 30 MB, p95 &le; 200 ms, ผลต่าง Python &le; 1e-4)</p>
-    <p id="benchStatus" class="note" hidden></p>
+  <main class="bench-wrap">
+    <h1>ทดสอบประสิทธิภาพ StickS3 ↔ Dashboard (Firmware v3)</h1>
+    <p class="small">วัดเวลาทายท่าบนบอร์ด (<code>infer_us</code>), ความหน่วง BLE RTT/2 (<code>CMD_PING 0x11</code>), อัตราการส่ง 100 Hz และ <code>min_heap</code> สำหรับรายงานการประกวด</p>
 
     <div class="bench-actions">
-      <button id="btnRunBench" class="btn btn-primary" type="button">วัดความเร็วทุกโมเดล</button>
-      <button id="btnUploadBench" class="btn btn-info" type="button" disabled>ส่งผลขึ้น Google Sheet</button>
+      <button id="btnBenchConnect" class="btn primary" type="button">เชื่อมต่อ StickS3 (v3)</button>
+      <button id="btnBenchPing" class="btn" type="button" disabled>ทดสอบ BLE Ping (20 ครั้ง)</button>
+      <button id="btnBenchReset" class="btn" type="button" disabled>รีเซ็ตตัวตัดสวิง (0x10)</button>
+      <button id="btnBenchExport" class="btn" type="button" disabled>ส่งออก bench_sticks3.csv</button>
+      <a class="btn" href="index.html">กลับหน้าฝึก</a>
     </div>
 
+    <div id="benchStatus" class="bench-status">ยังไม่เชื่อมต่อบอร์ด StickS3</div>
+
+    <dl class="bench-grid">
+      <div class="bench-card"><dt>On-board p50 / p95</dt><dd id="mInfer">-</dd></div>
+      <div class="bench-card"><dt>BLE Transfer (RTT/2 p95)</dt><dd id="mBle">-</dd></div>
+      <div class="bench-card"><dt>E2E Est. p95 (ms)</dt><dd id="mE2e">-</dd></div>
+      <div class="bench-card"><dt>สวิงที่รับ / ตกหล่น</dt><dd id="mLost">0 / 0</dd></div>
+      <div class="bench-card"><dt>IMU mean_dt_us / fail</dt><dd id="mImu">-</dd></div>
+      <div class="bench-card"><dt>Free / Min Heap</dt><dd id="mHeap">-</dd></div>
+    </dl>
+
+    <h2>บันทึกสวิงที่ได้รับจากบอร์ด</h2>
     <table class="bench-table">
       <thead>
         <tr>
-          <th>โมเดล</th>
-          <th>ขนาด</th>
-          <th>p50 (ms)</th>
-          <th>p95 (ms)</th>
-          <th>Max Diff</th>
-          <th>สถานะ</th>
+          <th>#ID</th>
+          <th>t (s)</th>
+          <th>infer (ms)</th>
+          <th>|gyro|</th>
+          <th>|acc|</th>
+          <th>ท่าที่ทาย</th>
+          <th>conf</th>
+          <th>flags</th>
         </tr>
       </thead>
       <tbody id="benchRows"></tbody>
     </table>
-  </section>
+  </main>
 
-  <section class="panel" style="margin-top: 16px;">
-    <h2>ตั้งค่า Apps Script (เก็บเฉพาะในเครื่องนี้)</h2>
-    <label class="field" for="benchUrl">
-      <span class="field-label">URL ของ Apps Script</span>
-      <input type="url" id="benchUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
-    </label>
-    <label class="field" for="benchToken">
-      <span class="field-label">Token ลับ</span>
-      <input type="password" id="benchToken" autocomplete="off" spellcheck="false" placeholder="รหัสลับของ Apps Script">
-    </label>
-    <p class="small">ค่า URL และ Token เก็บใน <code>localStorage</code> ของเบราว์เซอร์เท่านั้น ไม่ถูกบันทึกลงในโค้ด</p>
-  </section>
-</main>
-
-<script src="vendor/ort/ort.wasm.min.js"></script>
-<script src="predict.js"></script>
-<script src="coach.js"></script>
-<script src="resample.js"></script>
-<script src="predictor.js"></script>
-<script src="bench.js"></script>
+  <script src="ble.js"></script>
+  <script src="bench.js"></script>
 </body>
 </html>

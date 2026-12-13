@@ -14,6 +14,7 @@ var Tick = (function () {
     this.makeCtx = makeCtx || defaultCtx;
     this.ctx = null;
     this.muted = false;
+    this.duck = false; // true while a cheer clip plays: beeps at half volume
   }
 
   function resumeIfNeeded(c) {
@@ -32,6 +33,7 @@ var Tick = (function () {
   };
 
   Tick.prototype.setMuted = function (m) { this.muted = !!m; };
+  Tick.prototype.setDuck = function (on) { this.duck = !!on; };
 
   Tick.prototype.beep = function (correct) {
     if (this.muted || !this.ctx) return;
@@ -44,7 +46,7 @@ var Tick = (function () {
       osc.frequency.value = correct ? FREQ_OK : FREQ_BAD;
       // quick fade in and out so the beep does not click
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(PEAK, t + 0.008);
+      g.gain.linearRampToValueAtTime(this.duck ? PEAK * 0.5 : PEAK, t + 0.008);
       g.gain.linearRampToValueAtTime(0, t + DUR);
       osc.connect(g);
       g.connect(c.destination);

@@ -1,39 +1,8 @@
-// Coach: classify each swing with the in-browser RandomForest, keep per-session stats,
+// Coach: keep per-session stats (swings are classified on the StickS3 board, firmware v3),
 // and produce one short Thai advice sentence. Thai wording lives in coach_rules.json.
 // Cloud summary follows spec 5.2 only (no raw data, no wall-clock time, no names).
 var Coach = (function () {
   "use strict";
-  var DEFAULT_ALLOWED = ["topspin", "push", "block", "flick", "attack"];
-
-  function getPredict() {
-    return (typeof require !== "undefined") ? require("./predict.js") : window;
-  }
-
-  // Clip each channel to the range the model was trained with (model.train_clip: acc_g, gyro_dps), BEFORE the axis map,
-  // exactly like analysis/pipeline/sticks3_adapter.clip_to_sensor. No train_clip (model_v0) -> window unchanged.
-  function clipWindow(win, clip) {
-    if (!clip) return win;
-    var a = clip.acc_g, g = clip.gyro_dps;
-    return win.map(function (r) {
-      var o = new Array(6);
-      for (var i = 0; i < 3; i++) { o[i] = Math.max(-a, Math.min(a, r[i])); o[3 + i] = Math.max(-g, Math.min(g, r[3 + i])); }
-      return o;
-    });
-  }
-
-  // classify(model, stroke, R, opts) -> {tech, conf, probs}; opts.allowed restricts the argmax.
-  function classify(model, stroke, R, opts) {
-    var allowed = (opts && opts.allowed) || DEFAULT_ALLOWED;
-    var win = clipWindow(stroke.win, model.train_clip);
-    var probs = getPredict().predictProba(model, win, R);
-    var best = -1;
-    for (var i = 0; i < probs.length; i++) {
-      if (allowed.indexOf(model.classes[i]) < 0) continue;
-      if (best < 0 || probs[i] > probs[best]) best = i;
-    }
-    if (best < 0) return { tech: null, conf: 0, probs: probs };
-    return { tech: model.classes[best], conf: probs[best], probs: probs };
-  }
 
   function round(x, d) { var m = Math.pow(10, d); return Math.round(x * m) / m; }
   function mean(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
@@ -100,6 +69,6 @@ var Coach = (function () {
     return fill(msg.normal, { name: name });
   }
 
-  return { classify: classify, clipWindow: clipWindow, SessionStats: SessionStats, adviceFor: adviceFor };
+  return { SessionStats: SessionStats, adviceFor: adviceFor };
 })();
 if (typeof module !== "undefined") module.exports = Coach;

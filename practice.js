@@ -33,6 +33,13 @@ var Practice = (function () {
     return pTargetOf(probs, classes, target, al) >= lowConf;
   }
 
+  // Total probability the model puts on the classes the app offers (the board outputs 7, the app shows 5).
+  function allowedMass(probs, classes, allowed) {
+    var al = allowed || ALLOWED, s = 0;
+    for (var i = 0; i < classes.length; i++) if (al.indexOf(classes[i]) >= 0) s += probs[i];
+    return s;
+  }
+
   function mean(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
 
   // consistency = 100 * clamp(1 - CV / cv_zero, 0, 1) on gyro peaks; needs >= 3 swings.
@@ -116,6 +123,8 @@ var Practice = (function () {
     this.rules = rules;
     this.items = [];
     this.ignored = 0;
+    this.recoil = 0;   // follow-through peaks dropped (weaker peak soon after a counted swing)
+    this.unsure = 0;   // counted swings the model could not place in the five offered classes
     this.startT = null;
     this.stopT = null;
     this.active = false;
@@ -137,7 +146,13 @@ var Practice = (function () {
     if (this.stopT !== null && stroke.tS > this.stopT) return null;
     if (stroke.tS <= this.startT + rules.swing_gate.warmup_s) return null;
     if (!gateOk(stroke, rules.swing_gate)) { this.ignored++; return null; }
-    var pt = pTargetOf(res.probs, model.classes, this.target, ALLOWED);
+    var last = this.items.length ? this.items[this.items.length - 1] : null;
+    var g = rules.swing_gate;
+    if (last && g.recoil_window_s && stroke.tS - last.timeS < g.recoil_window_s && stroke.gyroPeak < g.recoil_ratio * last.gyroPeak) {
+      this.ignored++; this.recoil++; return null;
+    }
+    var unsure = allowedMass(res.probs, model.classes, ALLOWED) < (rules.unsure_mass === undefined ? 0.3 : rules.unsure_mass);
+    var pt = unsure ? 0 : pTargetOf(res.probs, model.classes, this.target, ALLOWED);
     var rec = {
       index: this.items.length + 1,
       timeS: stroke.tS,
@@ -146,15 +161,18 @@ var Practice = (function () {
       gyroPeak: stroke.gyroPeak,
       accPeak: stroke.accPeak,
       pTarget: pt,
-      correct: isCorrect(res.probs, model.classes, this.target, ALLOWED, rules.low_conf),
+      correct: unsure ? false : isCorrect(res.probs, model.classes, this.target, ALLOWED, rules.low_conf),
+      unsure: unsure,
+      probs: res.probs ? Array.prototype.slice.call(res.probs, 0, 7) : null,
       form: 100 * pt
     };
+    if (unsure) this.unsure++;
     this.items.push(rec);
     return rec;
   };
 
   return {
-    ALLOWED: ALLOWED, gateOk: gateOk, pTargetOf: pTargetOf, isCorrect: isCorrect,
+    ALLOWED: ALLOWED, allowedMass: allowedMass, gateOk: gateOk, pTargetOf: pTargetOf, isCorrect: isCorrect,
     consistencyOf: consistencyOf, scoreOf: scoreOf, liveScore: liveScore, trendOf: trendOf,
     sessionStats: sessionStats, summaryParts: summaryParts,
     Session: Session
