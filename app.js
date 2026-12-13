@@ -56,7 +56,7 @@ function videoLinks(rules, tech) {
 }
 
 // Same release number as the service worker cache name (sw.js CACHE = "smart-paddle-" + APP_VERSION); a test keeps them equal.
-var APP_VERSION = "v15";
+var APP_VERSION = "v16";
 var TECHS = ["topspin", "push", "block", "flick", "attack"];
 var HISTORY_CHART_N = 30; // rounds in the history line chart
 
@@ -466,11 +466,19 @@ if (typeof document !== "undefined") (function () {
     refreshSkillCards();
   }
 
-  // เปิดที่เก็บ: IndexedDB ของ guest (Task 18 จะสลับตามบัญชี Google); เปิดไม่ได้ (เช่น โหมดส่วนตัว) ใช้หน่วยความจำแทน
-  async function initAthletes() {
-    var sub = null; // lastAccountSub (Task 18) — ตอนนี้ยังไม่มีบัญชี = guest
+  // เปิดฐานข้อมูลของบัญชีนั้น (sub = null คือ guest); ฐานเดิมถูกปิดก่อน; เปิดไม่ได้ (เช่น โหมดส่วนตัว) ใช้หน่วยความจำแทน
+  var accountSub = null; // บัญชี Google ของฐานข้อมูลที่เปิดอยู่ (null = guest ยังไม่ล็อกอิน)
+  async function openStoreFor(sub) {
+    try { if (store && typeof store.close === "function") store.close(); } catch (e) { /* ปิดไม่ได้ก็ปล่อย */ }
     try { store = await Store.openIndexedDb(Store.dbNameFor(sub)); storeVolatile = false; }
     catch (e) { console.warn("IndexedDB ใช้ไม่ได้ ใช้ที่เก็บชั่วคราวแทน:", e); store = Store.memory(); storeVolatile = true; }
+    accountSub = sub;
+  }
+
+  // เปิดที่เก็บ: ของบัญชี Google ล่าสุดที่จำไว้ (ใช้ออฟไลน์ได้ ไม่ต้องล็อกอินใหม่) ไม่มีก็ของ guest
+  async function initAthletes() {
+    var rem = Auth.lastAccount({ getItem: lsGet });
+    await openStoreFor(rem ? rem.sub : null);
     try { await reloadAthletes(); } catch (e) { console.error("อ่านรายชื่อนักกีฬาไม่ได้:", e); state.athletes = []; }
     var last = lsGet(LAST_ATHLETE_KEY);
     state.athleteId = last && findAthlete(last) ? last : null; // จำคนล่าสุดไว้ แต่ถ้าคนนั้นถูกลบแล้วต้องเลือกใหม่
@@ -922,6 +930,7 @@ if (typeof document !== "undefined") (function () {
           modelVersion: state.model.version, appVersion: APP_VERSION, uuid: newId(), nowIso: new Date().toISOString()
         });
         await store.putSession(rec);
+        scheduleSync(); // ถ้าล็อกอินอยู่ สำรองขึ้น Drive อีก 5 วินาที (ไม่ระหว่างฝึก)
       } catch (e) {
         console.error("บันทึกรอบฝึกไม่สำเร็จ:", e);
         if (onScreen()) $("sSaveNote").hidden = false;
@@ -1464,6 +1473,260 @@ if (typeof document !== "undefined") (function () {
   $("btnCopyCsv").addEventListener("click", copyCsv);
   window.exportCsv = exportCsv;
 
+  // ---------- ไฟล์สำรองข้อมูล (นักกีฬา + รอบฝึก) ----------
+  function backupMsg(msg, bad) {
+    var p = $("backupMsg");
+    p.textContent = msg || ""; p.hidden = !msg;
+    p.classList.toggle("is-bad", !!bad);
+  }
+  async function exportBackup() {
+    if (!store) { backupMsg("ที่เก็บข้อมูลยังไม่พร้อม ลองอีกครั้งในสักครู่", true); return; }
+    var data;
+    try { data = await store.exportAll(); } catch (e) { backupMsg("อ่านข้อมูลในเครื่องไม่สำเร็จ", true); return; }
+    var b = DriveSync.buildBackup(data, new Date().toISOString());
+    var file = null;
+    try { file = new File([b.text], b.filename, { type: "application/json" }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: b.filename }); backupMsg("ส่งออกไฟล์สำรองแล้ว"); return; }
+      catch (e) { if (e && e.name === "AbortError") return; /* อย่างอื่นล้ม: ไปทางสำรองด้านล่าง */ }
+    }
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([b.text], { type: "application/json" }));
+    a.download = b.filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    $("backupText").value = b.text;
+    $("backupBox").hidden = false;
+    backupMsg("สร้างไฟล์ " + b.filename + " แล้ว ถ้าไม่พบไฟล์ในเครื่อง ให้ใช้ช่องคัดลอกด้านล่าง");
+  }
+  function readFileText(file) {
+    if (file.text) return file.text();
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result)); };
+      r.onerror = function () { reject(r.error); };
+      r.readAsText(file);
+    });
+  }
+  // นำเข้า = รวมกับข้อมูลในเครื่อง (ใหม่กว่าชนะ) ไม่ใช่ทับทั้งหมด; ไฟล์เสียต้องไม่แตะข้อมูลเดิม
+  async function importBackup(file) {
+    if (!file) return;
+    if (!store) { backupMsg("ที่เก็บข้อมูลยังไม่พร้อม ลองอีกครั้งในสักครู่", true); return; }
+    var incoming;
+    try { incoming = DriveSync.parseBackup(await readFileText(file)); }
+    catch (e) { backupMsg("ไฟล์สำรองนี้อ่านไม่ได้ ข้อมูลเดิมไม่ถูกเปลี่ยน", true); return; }
+    try {
+      var merged = DriveSync.merge(await store.exportAll(), incoming);
+      await store.replaceAll(merged);
+      await reloadAthletes();
+    } catch (e) { backupMsg("นำเข้าไม่สำเร็จ ข้อมูลเดิมไม่ถูกเปลี่ยน", true); return; }
+    if (state.athleteId && !findAthlete(state.athleteId)) { state.athleteId = null; lsSet(LAST_ATHLETE_KEY, ""); }
+    renderAthletes(); updateStart(); refreshSkillCards();
+    var alive = state.athletes.filter(function (a) { return !a.deleted; }).length;
+    var rounds = incoming.sessions.filter(function (x) { return !x.deleted; }).length;
+    backupMsg("นำเข้าแล้ว: ในไฟล์มีรอบฝึก " + rounds + " รอบ ตอนนี้มีนักกีฬา " + alive + " คน" +
+      (alive > Athletes.MAX ? " แอปแสดงได้ " + Athletes.MAX + " คน ลบบางคนในหน้าจัดการนักกีฬา" : ""), alive > Athletes.MAX);
+  }
+  function copyBackup() {
+    var ta = $("backupText");
+    function done() { backupMsg("คัดลอกแล้ว วางลงแอปโน้ตหรืออีเมลของตัวเอง"); }
+    function legacy() {
+      ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+      try { if (document.execCommand("copy")) done(); } catch (e) { /* ผู้ใช้เลือกข้อความเองได้ */ }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, legacy);
+    else legacy();
+  }
+  $("btnBackupExport").addEventListener("click", exportBackup);
+  $("btnBackupImport").addEventListener("click", function () { $("backupFile").value = ""; $("backupFile").click(); });
+  $("backupFile").addEventListener("change", function () { importBackup($("backupFile").files[0]); });
+  $("btnBackupCopy").addEventListener("click", copyBackup);
+
+  // ---------- บัญชี Google + สำรองขึ้น Drive (ไม่บังคับ) ----------
+  // ข้อมูลหลักอยู่ในเครื่อง (IndexedDB แยกตามบัญชี) แล้วซิงก์ขึ้น Drive appDataFolder เมื่อมีอินเทอร์เน็ตและล็อกอินอยู่
+  // token อยู่ในหน่วยความจำ: โหลดหน้าใหม่แล้วต้องกด "เชื่อมต่อ Google อีกครั้ง" 1 ครั้ง (ข้อมูลในเครื่องยังใช้ได้ตามปกติ)
+  var auth = null, syncBusy = false, syncTimer = null, syncErr = "";
+  var SYNC_DELAY_MS = 5000;
+
+  function acctBusyNow() { return state.phase === "practice" || state.phase === "draining" || !!state.replaying; }
+  function acctMsg(msg, bad) {
+    var p = $("acctStatus");
+    p.textContent = msg || ""; p.hidden = !msg;
+    p.classList.toggle("is-bad", !!bad);
+  }
+  function acctErrText(e) {
+    if (e && e.message === "offline") return "ต่อ Google ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่";
+    return "ล็อกอินไม่สำเร็จหรือถูกยกเลิก ลองอีกครั้ง ถ้าหน้าต่างล็อกอินไม่เด้ง ให้อนุญาตป๊อปอัปของเว็บนี้";
+  }
+  function whenText(iso) {
+    var d = new Date(iso), t = d.toTimeString().slice(0, 5), n = new Date();
+    return d.toDateString() === n.toDateString() ? t : d.getDate() + "/" + (d.getMonth() + 1) + " " + t;
+  }
+  function hasLiveData(d) {
+    return !!d && (d.athletes.some(function (a) { return !a.deleted; }) || d.sessions.some(function (x) { return !x.deleted; }));
+  }
+  async function countUnsynced() {
+    try {
+      var last = await store.getMeta("lastSyncAt");
+      return (await store.listSessions()).filter(function (x) { return !last || (x.updatedAt || "") > last; }).length;
+    } catch (e) { return 0; }
+  }
+
+  async function renderSyncStatus() {
+    if (accountSub === null) { acctMsg(""); return; }
+    var last = null;
+    try { last = await store.getMeta("lastSyncAt"); } catch (e) { /* ไม่มีก็ถือว่ายังไม่เคย */ }
+    var unsynced = await countUnsynced();
+    var alive = state.athletes.filter(function (a) { return !a.deleted; }).length;
+    var parts = [];
+    if (!auth.current()) parts.push("ยังไม่ได้เชื่อมต่อ Google ในรอบนี้ ข้อมูลยังบันทึกในเครื่องตามปกติ");
+    parts.push(last ? "สำรองล่าสุด " + whenText(last) : "ยังไม่เคยสำรอง");
+    if (unsynced > 0) parts.push("ยังไม่ได้สำรอง " + unsynced + " รอบ");
+    if (syncErr) parts.push(syncErr);
+    if (alive > Athletes.MAX) parts.push("มีนักกีฬาเกิน " + Athletes.MAX + " คน แอปแสดง " + Athletes.MAX + " คนแรก ลบบางคนในหน้าจัดการนักกีฬา");
+    acctMsg(parts.join(" · "), !!syncErr || alive > Athletes.MAX);
+  }
+
+  // preload: โหลดสคริปต์ Google ไว้ล่วงหน้า ทำเฉพาะตอนเปิดหน้าตั้งค่า (ไม่ติดต่อ Google ตอนเปิดแอปเฉยๆ)
+  async function renderAccount(preload) {
+    if (!auth || !auth.available()) { $("acctGroup").hidden = true; return; }
+    $("acctGroup").hidden = false;
+    var signedIn = accountSub !== null, connected = !!auth.current();
+    var rem = Auth.lastAccount({ getItem: lsGet });
+    $("acctEmail").hidden = !signedIn;
+    $("acctEmail").textContent = signedIn && rem ? rem.email : "";
+    $("btnSignIn").hidden = connected;
+    $("btnSignIn").textContent = signedIn ? "เชื่อมต่อ Google อีกครั้ง" : "เข้าสู่ระบบด้วย Google";
+    $("btnSyncNow").hidden = !connected;
+    $("btnSignOut").hidden = !signedIn;
+    $("btnAcctWipe").hidden = !signedIn;
+    await renderSyncStatus();
+    if (preload && !connected && navigator.onLine) auth.preload(); // โหลด GIS ไว้ให้ปุ่มล็อกอินเปิดหน้าต่างได้ทันทีเมื่อกด
+  }
+
+  async function syncNow(manual) {
+    if (syncBusy || !auth || accountSub === null || !auth.current()) return;
+    if (!navigator.onLine) { syncErr = "สำรองไม่สำเร็จ: " + DriveSync.reasonText("offline"); renderSyncStatus(); return; }
+    syncBusy = true; syncErr = "";
+    var s = store, sub = accountSub;
+    $("btnSyncNow").disabled = true; acctMsg("กำลังสำรอง…");
+    var r, iso = new Date().toISOString();
+    try {
+      r = await DriveSync.syncOnce(s, DriveSync.client(function (u, i) { return fetch(u, i); }, function (refresh) {
+        return auth.getToken({ silent: !manual, force: !!refresh });
+      }), iso);
+    } finally { syncBusy = false; $("btnSyncNow").disabled = false; }
+    if (accountSub !== sub) return; // สลับบัญชีระหว่างสำรอง: ผลนี้ไม่ใช่ของบัญชีที่เปิดอยู่แล้ว
+    if (r.ok) {
+      try { await s.setMeta("lastSyncAt", iso); } catch (e) { /* ข้ามได้ */ }
+      if (r.pulled > 0) { await reloadAthletes(); afterStoreSwitch(); }
+    } else syncErr = "สำรองไม่สำเร็จ: " + DriveSync.reasonText(r.reason);
+    renderSyncStatus();
+  }
+
+  // 5 วินาทีหลังบันทึกรอบ (รอบใหม่ภายในช่วงนั้นรวมเป็นการสำรองครั้งเดียว) ไม่สำรองระหว่างฝึก
+  function scheduleSync() {
+    try {
+      if (!auth || accountSub === null || !auth.current()) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(function () {
+        if (acctBusyNow()) { scheduleSync(); return; }
+        syncNow(false);
+      }, SYNC_DELAY_MS);
+    } catch (e) { /* การสำรองล้มต้องไม่กระทบการบันทึกรอบ */ }
+  }
+
+  // หลังเปลี่ยนฐานข้อมูล/ดึงข้อมูลจาก Drive: คนที่เลือกไว้ไม่อยู่แล้วให้ล้าง แล้ววาดหน้าใหม่
+  function afterStoreSwitch() {
+    if (state.athleteId && !findAthlete(state.athleteId)) { state.athleteId = null; lsSet(LAST_ATHLETE_KEY, ""); }
+    renderAthletes();
+    $("storeNote").hidden = !storeVolatile;
+    updateStart();
+    refreshSkillCards();
+  }
+
+  // เข้าสู่ระบบสำเร็จ: เปิดฐานข้อมูลของบัญชีนั้น และถามย้ายข้อมูล guest เฉพาะตอนเข้าบัญชีจากสถานะ guest
+  async function applySignIn(u) {
+    await saveChain; await state.athletesReady; // รอบที่กำลังบันทึกต้องลงฐานเดิมให้เสร็จก่อน
+    var prev = accountSub;
+    if (prev === u.sub) { await renderAccount(); syncNow(true); return; }
+    var guestStore = null, guestVolatile = storeVolatile, guestData = null;
+    if (prev === null) { guestStore = store; guestData = await guestStore.exportAll(); }
+    var plan = Auth.planAccountSwitch({ guestHasData: hasLiveData(guestData), prevSub: prev, newSub: u.sub });
+    await openStoreFor(u.sub);
+    await reloadAthletes();
+    state.athleteId = null; lsSet(LAST_ATHLETE_KEY, "");
+    if (plan.askMoveGuest && window.confirm("ย้ายข้อมูลนักกีฬาในเครื่องนี้ไปเก็บในบัญชี " + u.email + " ไหม\nถ้ากด ยกเลิก ข้อมูลเดิมจะยังอยู่ในเครื่อง ใช้ได้ตอนไม่ได้ล็อกอิน")) {
+      var merged = DriveSync.merge(await store.exportAll(), guestData);
+      await store.replaceAll(merged); // ลงฐานบัญชีให้สำเร็จก่อน แล้วค่อยล้างฐาน guest
+      await reloadAthletes();
+      try {
+        if (guestVolatile) await guestStore.clear();
+        else { var g = await Store.openIndexedDb(Store.dbNameFor(null)); await g.clear(); g.close(); }
+      } catch (e) { console.warn("ล้างข้อมูล guest ไม่สำเร็จ (ข้อมูลอยู่ในบัญชีแล้ว):", e); }
+    }
+    afterStoreSwitch();
+    await renderAccount();
+    syncNow(true);
+  }
+
+  async function onSignInClick() {
+    if (acctBusyNow()) { acctMsg("กำลังฝึกอยู่ จบรอบก่อนแล้วค่อยล็อกอิน", true); return; }
+    if (!navigator.onLine) { acctMsg("ต้องต่ออินเทอร์เน็ต", true); return; }
+    $("btnSignIn").disabled = true; acctMsg("กำลังเปิดหน้าล็อกอิน Google …");
+    var u;
+    try { u = await auth.signIn(); }
+    catch (e) { acctMsg(acctErrText(e), true); $("btnSignIn").disabled = false; return; }
+    $("btnSignIn").disabled = false;
+    try { await applySignIn(u); }
+    catch (e) { console.error("เปลี่ยนบัญชีไม่สำเร็จ:", e); acctMsg("เปลี่ยนบัญชีไม่สำเร็จ ข้อมูลเดิมยังอยู่ในเครื่อง", true); }
+  }
+
+  async function leaveAccount(note) {
+    await saveChain; await state.athletesReady;
+    clearTimeout(syncTimer);
+    try { await auth.signOut(); } catch (e) { /* ไม่ต่อเน็ตก็ออกจากเครื่องนี้ได้ */ }
+    await openStoreFor(null);
+    await reloadAthletes();
+    state.athleteId = null; lsSet(LAST_ATHLETE_KEY, ""); syncErr = "";
+    afterStoreSwitch();
+    await renderAccount();
+    acctMsg(note);
+  }
+
+  async function onSignOutClick() {
+    if (acctBusyNow()) { acctMsg("กำลังฝึกอยู่ จบรอบก่อนแล้วค่อยออกจากระบบ", true); return; }
+    var n = await countUnsynced();
+    if (n > 0 && auth.current()) { await syncNow(true); n = await countUnsynced(); }
+    if (n > 0 && !window.confirm("มี " + n + " รอบที่ยังไม่ได้สำรองขึ้น Google Drive ข้อมูลยังอยู่ในเครื่อง และจะกลับมาเมื่อล็อกอินบัญชีนี้อีกครั้ง ออกจากระบบเลยไหม")) return;
+    await leaveAccount("ออกจากระบบแล้ว ข้อมูลของบัญชีนี้ยังอยู่ในเครื่อง จะกลับมาเมื่อล็อกอินบัญชีเดิมอีกครั้ง");
+  }
+
+  async function onAcctWipeClick() {
+    if (acctBusyNow()) { acctMsg("กำลังฝึกอยู่ จบรอบก่อนแล้วค่อยลบข้อมูล", true); return; }
+    var rem = Auth.lastAccount({ getItem: lsGet }), n = await countUnsynced();
+    if (!window.confirm("ลบข้อมูลของบัญชี " + (rem ? rem.email : "นี้") + " ออกจากเครื่องนี้ใช่ไหม\n" +
+      (n > 0 ? "มี " + n + " รอบที่ยังไม่ได้สำรองขึ้น Google Drive และจะหายถาวร\n" : "") +
+      "ข้อมูลที่สำรองไว้ใน Google Drive ไม่ถูกลบ และจะกลับมาเมื่อล็อกอินใหม่")) return;
+    await saveChain; await state.athletesReady;
+    try { await store.clear(); } catch (e) { acctMsg("ลบข้อมูลไม่สำเร็จ ข้อมูลเดิมยังอยู่", true); return; }
+    await leaveAccount("ลบข้อมูลของบัญชีนี้ออกจากเครื่องแล้ว");
+  }
+
+  async function initAccount() {
+    try {
+      var r = await fetch("auth_config.json");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      auth = Auth.create(await r.json(), {});
+    } catch (e) { auth = null; } // ไม่มีไฟล์ตั้งค่า = ไม่แสดงส่วนล็อกอิน แอปใช้ได้ตามปกติ
+    $("btnSignIn").addEventListener("click", onSignInClick);
+    $("btnSyncNow").addEventListener("click", function () { syncNow(true); });
+    $("btnSignOut").addEventListener("click", onSignOutClick);
+    $("btnAcctWipe").addEventListener("click", onAcctWipeClick);
+    window.addEventListener("online", scheduleSync);
+    renderAccount();
+  }
+
   // ---------- theme ----------
   function syncThemeButtons() {
     var pref = Theme.get(window);
@@ -1486,6 +1749,7 @@ if (typeof document !== "undefined") (function () {
     $("sysIgnored").textContent = state.session ? state.session.ignored : 0;
     $("settings").hidden = false;
     $("btnSettingsClose").focus();
+    renderAccount(true);
   }
   function closeSettings() {
     if ($("settings").hidden) return;
@@ -1504,6 +1768,7 @@ if (typeof document !== "undefined") (function () {
   // ---------- boot ----------
   async function boot() {
     state.athletesReady = initAthletes().catch(athletesFallback); // ไม่รอ: โหลดรายชื่อนักกีฬาขนานกับโหลดโมเดล (เสร็จแล้ววาดเองและเรียก updateStart)
+    initAccount();
     if (!PaddleBLE.isSupported()) {
       setConn(NO_BLE_MSG, "off");
       $("bleMsg").textContent = NO_BLE_MSG; $("bleMsg").hidden = false;

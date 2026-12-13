@@ -1,6 +1,6 @@
 /* Service worker: cache-first, ใช้งานออฟไลน์ได้ (Firmware v3 Edge AI — ไม่ต้องโหลด WASM/ONNX 14.8 MB)
  * เปลี่ยนค่า CACHE ทุกครั้งที่แก้ไฟล์แอป (ดู webapp/README.md) */
-var CACHE = "smart-paddle-v15";
+var CACHE = "smart-paddle-v16";
 var FILES = [
   "./",
   "index.html",
@@ -11,6 +11,8 @@ var FILES = [
   "ui_state.js",
   "store.js",
   "athletes.js",
+  "drive_sync.js",
+  "auth.js",
   "chart.js",
   "progress.js",
   "bench.js",
@@ -23,6 +25,7 @@ var FILES = [
   "voice.js",
   "cloud.js",
   "coach_rules.json",
+  "auth_config.json",
   "img/tech_topspin.svg",
   "img/tech_push.svg",
   "img/tech_block.svg",
@@ -37,7 +40,7 @@ var FILES = [
   "icons/icon-192.png",
   "icons/icon-512.png"
 ];
-var NO_CACHE_HOSTS = ["script.google.com", "script.googleusercontent.com"];
+var NO_CACHE_HOSTS = ["script.google.com", "script.googleusercontent.com", "accounts.google.com", "www.googleapis.com", "apis.google.com"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: "reload" }); })); }).then(function () { return self.skipWaiting(); }));
@@ -55,6 +58,7 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(req.url);
   if (NO_CACHE_HOSTS.indexOf(url.hostname) !== -1) return; // Apps Script: ผ่านตรง ไม่ cache
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.indexOf("/spike/") !== -1) return; // หน้าทดลอง (ไม่แคช ไม่ส่งไป index.html)
   if (req.mode === "navigate") { // เช่น /?replay=... -> index.html, /bench.html -> bench.html
     var navTarget = /\/bench\.html$/.test(url.pathname) ? "bench.html" : "index.html";
     e.respondWith(caches.match(navTarget).then(function (hit) { return hit || fetch(req); }));

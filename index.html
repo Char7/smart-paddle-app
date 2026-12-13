@@ -419,14 +419,46 @@
       <p id="demoHint" class="small" role="status" hidden></p>
     </section>
 
+    <section class="set-group" id="acctGroup" hidden>
+      <h3>บัญชี Google</h3>
+      <p class="small">ล็อกอินเพื่อสำรองรายชื่อนักกีฬาและประวัติการฝึกไว้ใน Google Drive ของคุณ ใช้ต่อได้เมื่อเปลี่ยนเครื่อง ไม่ล็อกอินก็ใช้แอปได้ตามปกติ แอปเห็นเฉพาะไฟล์สำรองของตัวเอง ไม่เห็นไฟล์อื่นใน Drive</p>
+      <p id="acctEmail" class="acct-email" hidden></p>
+      <p id="acctStatus" class="small" role="status" hidden></p>
+      <div class="btn-row">
+        <button id="btnSignIn" class="btn btn-soft" type="button">เข้าสู่ระบบด้วย Google</button>
+        <button id="btnSyncNow" class="btn btn-soft" type="button" hidden>สำรองตอนนี้</button>
+        <button id="btnSignOut" class="btn btn-soft" type="button" hidden>ออกจากระบบ</button>
+        <button id="btnAcctWipe" class="btn btn-soft" type="button" hidden>ลบข้อมูลบัญชีนี้ออกจากเครื่อง</button>
+      </div>
+    </section>
+
+    <section class="set-group" id="backupGroup">
+      <h3>สำรองข้อมูล</h3>
+      <p class="small">เก็บรายชื่อนักกีฬากับประวัติการฝึกไว้เป็นไฟล์ เผื่อเปลี่ยนเครื่องหรือล้างข้อมูลเบราว์เซอร์ ไฟล์ไม่มีรหัสผ่านหรือโทเค็น</p>
+      <div class="btn-row">
+        <button id="btnBackupExport" class="btn btn-soft" type="button">ส่งออกไฟล์สำรอง</button>
+        <button id="btnBackupImport" class="btn btn-soft" type="button">นำเข้าไฟล์สำรอง</button>
+      </div>
+      <input type="file" id="backupFile" accept="application/json,.json" hidden>
+      <p id="backupMsg" class="small" role="status" hidden></p>
+      <div id="backupBox" hidden>
+        <p class="small">ถ้าไฟล์ไม่ถูกบันทึกในเครื่อง ให้กดคัดลอกแล้ววางลงแอปโน้ตหรืออีเมลของตัวเอง เก็บไว้เป็นไฟล์ .json</p>
+        <textarea id="backupText" class="export-text" readonly rows="6" aria-label="ข้อมูลสำรอง"></textarea>
+        <button id="btnBackupCopy" class="btn btn-soft" type="button">คัดลอกข้อมูลสำรอง</button>
+      </div>
+    </section>
+
     <section class="set-group">
-      <h3>คลาวด์</h3>
-      <label class="switch"><input type="checkbox" id="cloudOn"> <span>ส่งข้อมูลขึ้นคลาวด์</span></label>
-      <label class="field" for="cloudUrl">
-        <span class="field-label">ที่อยู่คลาวด์</span>
-        <input type="url" id="cloudUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
-      </label>
-      <p class="small">ใส่ลิงก์รูปแบบ <code>https://script.google.com/macros/s/…/exec</code> ตามคู่มือ README ถ้าเว้นว่างไว้ แอปจะสรุปผลในเครื่องอย่างเดียว</p>
+      <h3>ขั้นสูง</h3>
+      <details id="cloudDetails">
+        <summary>คำแนะนำจาก AI (ต้องมีลิงก์ Apps Script ของผู้ดูแล)</summary>
+        <label class="switch"><input type="checkbox" id="cloudOn"> <span>ส่งข้อมูลขึ้นคลาวด์</span></label>
+        <label class="field" for="cloudUrl">
+          <span class="field-label">ที่อยู่คลาวด์</span>
+          <input type="url" id="cloudUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+        </label>
+        <p class="small">ใส่ลิงก์รูปแบบ <code>https://script.google.com/macros/s/…/exec</code> ตามคู่มือ README ถ้าเว้นว่างไว้ แอปจะสรุปผลในเครื่องอย่างเดียว ผู้ใช้ทั่วไปไม่ต้องตั้งค่าส่วนนี้</p>
+      </details>
     </section>
 
     <section class="set-group">
@@ -514,6 +546,8 @@
 <script src="ui_state.js"></script>
 <script src="store.js"></script>
 <script src="athletes.js"></script>
+<script src="drive_sync.js"></script>
+<script src="auth.js"></script>
 <script src="chart.js"></script>
 <script src="progress.js"></script>
 <script src="app.js"></script>

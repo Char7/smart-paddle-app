@@ -835,3 +835,14 @@ input::placeholder { color: var(--muted); }
   width: 100%; min-width: 0; padding: 12px; border: 2px solid var(--border); border-radius: 12px;
   background: var(--surface-2); color: var(--text); font: .8125rem/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical;
 }
+
+/* สำรองข้อมูล / ขั้นสูงในหน้าตั้งค่า */
+.btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.set-group details { display: grid; gap: 12px; }
+.set-group summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.set-group .is-bad { color: var(--bad, #b3261e); }
+.set-group summary { list-style: none; gap: 8px; justify-content: space-between; }
+.set-group summary::-webkit-details-marker { display: none; }
+.set-group summary::after { content: "▾"; font-size: 1.1em; transition: transform .15s; }
+.set-group details[open] > summary::after { transform: rotate(180deg); }
+.acct-email { font-weight: 800; word-break: break-all; }
