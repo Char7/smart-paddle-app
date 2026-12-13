@@ -56,7 +56,7 @@ function videoLinks(rules, tech) {
 }
 
 // Same release number as the service worker cache name (sw.js CACHE = "smart-paddle-" + APP_VERSION); a test keeps them equal.
-var APP_VERSION = "v12";
+var APP_VERSION = "v13";
 var TECHS = ["topspin", "push", "block", "flick", "attack"];
 var HISTORY_CHART_N = 30; // rounds in the history line chart
 
@@ -637,7 +637,7 @@ if (typeof document !== "undefined") (function () {
   // ---------- bars ----------
   function fillBars(el, items) {
     el.innerHTML = "";
-    el.style.setProperty("--bar-gap", items.length > 30 ? "2px" : (items.length > 16 ? "4px" : "8px")); // many swings must still fit
+    el.style.setProperty("--bar-gap", items.length > 120 ? "0px" : (items.length > 60 ? "1px" : (items.length > 30 ? "2px" : (items.length > 16 ? "4px" : "8px")))); // many swings must still fit
     items.forEach(function (r) {
       var s = document.createElement("span");
       s.className = "bar" + (r.correct ? " bar-ok" : "");
@@ -678,7 +678,7 @@ if (typeof document !== "undefined") (function () {
     }
     state.session.start(0);
     state.stats = new Coach.SessionStats(rules.low_conf);
-    state.records = [];
+    state.records = []; $("exportBox").hidden = true;
     state.phase = "practice";
     updateBadge();
     $("scrPractice").style.setProperty("--c", techColor(t));
@@ -1407,14 +1407,47 @@ if (typeof document !== "undefined") (function () {
   window.runReplay = state.runReplay = runReplay;
 
   // ---------- CSV ----------
+  // iPhone (Bluefy/Safari) ไม่รองรับดาวน์โหลดไฟล์จากปุ่มโดยตรงเสมอไป: ใช้แผ่นแชร์ของระบบก่อน ถ้าไม่ได้ให้ดาวน์โหลดและเปิดช่องคัดลอกข้อความ CSV ไว้เป็นทางสำรอง
+  function csvFileName() {
+    return (state.demo ? "demo_" : "") + "paddle_" + (state.session ? state.session.target : "session") + "_" + (state.playerIds || playerIds(null, state.demo)).csv + ".csv";
+  }
+  function showExportFallback(csv, msg) {
+    $("exportText").value = csv;
+    if (msg) $("exportMsg").textContent = msg;
+    $("exportCopied").hidden = true;
+    $("exportBox").hidden = false;
+    $("exportBox").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
   function exportCsv() {
-    var blob = new Blob(["﻿" + buildCsv(state.records)], { type: "text/csv;charset=utf-8" });
+    var csv = "\uFEFF" + buildCsv(state.records), name = csvFileName();
+    var file = null;
+    try { file = new File([csv], name, { type: "text/csv" }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: name }).catch(function (e) {
+        if (e && e.name === "AbortError") return; // ผู้ใช้ปิดแผ่นแชร์เอง
+        showExportFallback(csv, "แชร์ไฟล์ไม่สำเร็จ กดคัดลอกข้อความด้านล่างแล้ววางลงแอปโน้ตหรืออีเมลของตัวเอง");
+      });
+      return;
+    }
     var a = document.createElement("a");
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     a.href = URL.createObjectURL(blob);
-    a.download = (state.demo ? "demo_" : "") + "paddle_" + (state.session ? state.session.target : "session") + "_" + (state.playerIds || playerIds(null, state.demo)).csv + ".csv";
+    a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    showExportFallback(csv, "ถ้าไฟล์ไม่ถูกบันทึกในเครื่อง ให้กดคัดลอกแล้ววางลงแอปโน้ตหรืออีเมลของตัวเอง ข้อมูลนี้คือไฟล์ CSV เดียวกัน");
   }
+  function copyCsv() {
+    var ta = $("exportText");
+    function done() { $("exportCopied").hidden = false; }
+    function legacy() {
+      ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+      try { if (document.execCommand("copy")) done(); } catch (e) { /* ผู้ใช้เลือกข้อความเองได้ */ }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, legacy);
+    else legacy();
+  }
+  $("btnCopyCsv").addEventListener("click", copyCsv);
   window.exportCsv = exportCsv;
 
   // ---------- theme ----------

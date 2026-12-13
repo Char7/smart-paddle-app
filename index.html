@@ -313,6 +313,14 @@
         <button id="btnChange" class="btn btn-soft" type="button"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>เปลี่ยนคน</button>
         <button id="btnExport" class="btn btn-soft" type="button"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>ส่งออกไฟล์</button>
       </nav>
+
+      <section id="exportBox" class="card export-box" aria-labelledby="hExport" hidden>
+        <h2 id="hExport">ส่งออกข้อมูลเป็นข้อความ</h2>
+        <p class="small" id="exportMsg">ถ้าไฟล์ไม่ถูกบันทึก ให้กดคัดลอกแล้ววางลงแอปโน้ตหรืออีเมลของตัวเอง ข้อมูลนี้คือไฟล์ CSV เดียวกัน</p>
+        <textarea id="exportText" class="export-text" readonly rows="6" spellcheck="false" aria-label="ข้อมูล CSV"></textarea>
+        <button id="btnCopyCsv" class="btn btn-soft" type="button">คัดลอกข้อมูล CSV</button>
+        <p id="exportCopied" class="small" role="status" hidden>คัดลอกแล้ว</p>
+      </section>
     </div>
   </div>
 </section>
