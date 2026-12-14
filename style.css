@@ -845,5 +845,13 @@ input::placeholder { color: var(--muted); }
 .set-group summary::-webkit-details-marker { display: none; }
 .set-group summary::after { content: "▾"; font-size: 1.1em; transition: transform .15s; }
 .set-group details[open] > summary::after { transform: rotate(180deg); }
+/* วินิจฉัยการเชื่อมต่อ (diag.js): สีบอกสถานะ + กล่องบันทึกที่เลือก/คัดลอกได้ */
+.diag-verdict { margin: 0; padding: 10px 12px; border-radius: 10px; font-weight: 800; line-height: 1.5; border: 2px solid var(--border); }
+.diag-verdict[data-state="ok"] { color: var(--ok); border-color: var(--ok); }
+.diag-verdict[data-state="link_dead"], .diag-verdict[data-state="notify_lost"] { color: var(--bad); border-color: var(--bad); }
+.diag-log {
+  width: 100%; min-width: 0; padding: 10px; border: 2px solid var(--border); border-radius: 12px;
+  background: var(--surface-2); color: var(--text); font: .8125rem/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical;
+}
 .acct-email { font-weight: 800; word-break: break-all; }
 .acct-log { white-space: pre-wrap; word-break: break-all; font-size: 0.8125rem; line-height: 1.5; background: var(--surface-2, rgba(127,127,127,.12)); border-radius: 10px; padding: 10px; margin: 0; }

@@ -1,6 +1,6 @@
 /* Service worker: cache-first, ใช้งานออฟไลน์ได้ (Firmware v3 Edge AI — ไม่ต้องโหลด WASM/ONNX 14.8 MB)
  * เปลี่ยนค่า CACHE ทุกครั้งที่แก้ไฟล์แอป (ดู webapp/README.md) */
-var CACHE = "smart-paddle-v18";
+var CACHE = "smart-paddle-v21";
 var FILES = [
   "./",
   "index.html",
@@ -17,6 +17,7 @@ var FILES = [
   "progress.js",
   "bench.js",
   "ble.js",
+  "diag.js",
   "coach.js",
   "practice.js",
   "sound.js",

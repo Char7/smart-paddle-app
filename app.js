@@ -56,7 +56,7 @@ function videoLinks(rules, tech) {
 }
 
 // Same release number as the service worker cache name (sw.js CACHE = "smart-paddle-" + APP_VERSION); a test keeps them equal.
-var APP_VERSION = "v18";
+var APP_VERSION = "v21";
 var TECHS = ["topspin", "push", "block", "flick", "attack"];
 var HISTORY_CHART_N = 30; // rounds in the history line chart
 
@@ -140,11 +140,20 @@ if (typeof document !== "undefined") (function () {
   function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* ignore */ } }
 
+  // บันทึกสถานะการเชื่อมต่อ (diag.js): ไว้ตอบว่าตอนข้อมูลหยุด ลิงก์ค้าง / สวิงหาย / บอร์ดไม่ส่ง; เก็บใน localStorage รอดการรีเฟรชหน้า
+  var diag = Diag.create({ storage: (function () { try { return window.localStorage; } catch (_) { return null; } })() });
+  var diagMine = null; // PaddleBLE ที่ diag กำลังติดตามอยู่
+
   function elapsedSec() {
     var now = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
     return Math.max(0, (now - startWallMs) / 1000);
   }
-  function techName(t) { return (rules && rules.card_names && rules.card_names[t]) || (rules && rules.names && rules.names[t]) || t; }
+  // ชื่อท่าที่แสดงบนจอ = ชื่อไทย + (ชื่ออังกฤษ); ข้อความที่ใช้อ่านออกเสียงมาจาก coach_rules.json ชื่อไทยล้วน ไม่ผ่านฟังก์ชันนี้
+  var EN_NAMES = { topspin: "Topspin", push: "Push", block: "Block", flick: "Flick", attack: "Attack" };
+  function techName(t) {
+    var th = (rules && rules.names && rules.names[t]) || (rules && rules.card_names && rules.card_names[t]) || t;
+    return EN_NAMES[t] ? th + " (" + EN_NAMES[t] + ")" : th;
+  }
 
   // ---------- connection status ----------
   function setConn(text, st) {
@@ -244,7 +253,7 @@ if (typeof document !== "undefined") (function () {
       stale.appendChild(icon("clock")); stale.appendChild(mk("span", "", (rules.msg && rules.msg.stale) || ""));
       plate.appendChild(stale);
       var body = mk("span", "skill-body"), head = mk("span", "skill-head");
-      var name = mk("span", "skill-name", rules.names[t] || techName(t));
+      var name = mk("span", "skill-name", techName(t));
       var sub = rules.card_sub && rules.card_sub[t];
       if (sub) name.appendChild(mk("small", "", sub));
       var lv = mk("span", "lv"); lv.hidden = true;
@@ -1080,7 +1089,7 @@ if (typeof document !== "undefined") (function () {
 
   // ---------- history (หน้าประวัติของนักกีฬาที่เลือก: กราฟคะแนนต่อท่า + รายการรอบ) ----------
   var HIST_ROWS = 10;
-  function shortName(t) { return (rules && rules.names && rules.names[t]) || techName(t); } // "ผลัก" (ไม่มีคำใต้ชื่อ) ตาม mockup
+  function shortName(t) { return techName(t); } // ชื่อไทย (English) ไม่มีคำใต้ชื่อ
   var histSessions = [], histTech = "topspin", histAll = false, histLoadFailed = false;
   // ขนาดกราฟ (หน่วย viewBox 720x264): เส้นตาราง 100 อยู่ y=28, 0 อยู่ y=228; จุดคะแนนเว้นขอบ HC.pad ในกรอบที่ Chart.points คำนวณ
   var HC = { left: 44, right: 704, top: 28, bottom: 228, pad: 8 };
@@ -1316,22 +1325,32 @@ if (typeof document !== "undefined") (function () {
     if (!PaddleBLE.isSupported()) { setConn(NO_BLE_MSG, "off"); return; }
     if ($("btnConnect").disabled) return;
     userDisconnect = false; connecting = true;
+    diag.note("ผู้ใช้กดเชื่อมต่อ (" + (document.visibilityState || "?") + ")");
     lowBattWarned = false; lastCharging = undefined; // การเชื่อมต่อใหม่ = เตือนแบตต่ำได้อีกครั้ง (รีเซ็ตก่อนต่อ กันข้อมูลแรกมาก่อน)
     renderBatt(undefined, undefined); // ล้างค่าแบตของการเชื่อมต่อก่อนหน้า
     if ($("bleMsg").textContent === LOW_BATT_MSG || $("bleMsg").textContent === LEGACY_V2_MSG) $("bleMsg").hidden = true;
     $("btnConnect").disabled = true; $("btnReconnect").disabled = true;
     initVoice(true); // synchronously inside the click = user gesture; says "เชื่อมต่อแล้ว" once voices load
+    if (diagMine) { diagMine = null; diag.abort("เชื่อมต่อใหม่ทับลิงก์เดิมที่ยังไม่ถูกตัด"); }
     if (ble) { lostBase += ble.strokeCounter.lost; try { ble.disconnect(); } catch (_) { /* ignore */ } }
     var mine = ble = new PaddleBLE();
     renderBle();
     try {
-      var res = await mine.connect(null, onInfo, function () {
+      var res = await mine.connect(null, function (text) {
+        if (ble === mine) {
+          if (diagMine !== mine) { diagMine = mine; diag.connected(); } // ข้อความแรกมาถึง = เปิดรับ notification สำเร็จ
+          diag.info(text);
+        }
+        onInfo(text);
+      }, function () {
         if (ble !== mine) return;
+        if (diagMine === mine) { diagMine = null; diag.disconnected(userDisconnect); }
         state.connected = false; connecting = false;
         renderBle(); // userDisconnect ตัดสินว่าเป็นหลุดจริง (แสดงแถบเชื่อมต่อใหม่ session ยังอยู่) หรือผู้ใช้กดเอง
         $("btnConnect").disabled = false; $("btnReconnect").disabled = false;
         updateStart();
       }, function (pkt) {
+        if (ble === mine) diag.stroke(pkt); // นับที่ "เว็บรับได้" ก่อนด่านอื่นทั้งหมด
         if (ble === mine && !state.replaying) onBoardStroke(pkt);
       });
       if (res && res.firmwareMode === "legacy_v2") {
@@ -1350,6 +1369,8 @@ if (typeof document !== "undefined") (function () {
       $("btnReconnect").disabled = false;
     } catch (e) {
       console.error("BLE connect failed:", e);
+      diag.abort("เชื่อมต่อไม่สำเร็จ: " + ((e && e.name) || "?") + " " + ((e && e.message) || ""));
+      if (diagMine === mine) diagMine = null;
       try { mine.disconnect(); } catch (_) { /* ignore */ }
       if (ble === mine) { lostBase += mine.strokeCounter.lost; ble = null; }
       state.connected = false; connecting = false;
@@ -1829,10 +1850,49 @@ if (typeof document !== "undefined") (function () {
       : (m.axis_map ? "สอบเทียบแกนแล้ว" : "ยังไม่สอบเทียบแกน — ผลทายยังไม่น่าเชื่อถือ");
   }
 
+  // ---------- connection diagnostics panel (ตั้งค่า > ข้อมูลระบบ > วินิจฉัยการเชื่อมต่อ) ----------
+  function ago(s) { return s === null || s === undefined ? "-" : (s < 60 ? s + " วิที่แล้ว" : Math.floor(s / 60) + " นาที " + (s % 60) + " วิที่แล้ว"); }
+  function renderDiag() {
+    var box = $("diagDetails");
+    if (!box || !box.open) return;
+    var s = diag.snapshot();
+    $("diagVerdict").textContent = s.verdictText;
+    $("diagVerdict").setAttribute("data-state", s.verdict);
+    $("diagLinkAge").textContent = s.connected ? s.linkAgeS + " วินาที" : "-";
+    $("diagSinceInfo").textContent = s.connected ? ago(s.sinceInfoS) : "-";
+    $("diagSinceStroke").textContent = s.connected ? ago(s.sinceStrokeS) : "-";
+    $("diagStrokes").textContent = s.connected ? (s.rxStrokes + " / " + (s.boardStrokes === null ? "?" : s.boardStrokes)) : "-";
+    $("diagMtu").textContent = s.mtu === null ? "-" : String(s.mtu);
+    var ta = $("diagLog"), text = diag.toText("แอป " + APP_VERSION);
+    if (ta.value !== text) { ta.value = text; ta.scrollTop = ta.scrollHeight; }
+  }
+  function initDiag() {
+    document.addEventListener("visibilitychange", function () {
+      diag.note(document.visibilityState === "hidden" ? "หน้าเว็บถูกซ่อน (สลับแอป/ล็อกจอ)" : "หน้าเว็บกลับมาแสดง");
+    });
+    document.addEventListener("freeze", function () { diag.note("เบราว์เซอร์พักหน้านี้ (freeze)"); });
+    document.addEventListener("resume", function () { diag.note("เบราว์เซอร์ปลุกหน้านี้ (resume)"); });
+    window.addEventListener("pagehide", function () { diag.note("ปิด/ออกจากหน้า (pagehide)"); });
+    window.addEventListener("online", function () { diag.note("เครือข่ายกลับมาออนไลน์"); });
+    window.addEventListener("offline", function () { diag.note("เครือข่ายออฟไลน์"); });
+    setInterval(function () { diag.tick(); renderDiag(); }, 1000);
+    var box = $("diagDetails");
+    if (box) box.addEventListener("toggle", renderDiag);
+    $("btnDiagCopy").addEventListener("click", function () {
+      var text = diag.toText("แอป " + APP_VERSION), ta = $("diagLog");
+      var done = function () { $("btnDiagCopy").textContent = "คัดลอกแล้ว"; setTimeout(function () { $("btnDiagCopy").textContent = "คัดลอกบันทึก"; }, 2000); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { ta.focus(); ta.select(); });
+      else { ta.focus(); ta.select(); }
+    });
+    $("btnDiagClear").addEventListener("click", function () { diag.clear(); renderDiag(); });
+    diag.note("เปิดหน้าเว็บ " + APP_VERSION + " (" + (document.visibilityState || "?") + ")");
+  }
+
   // ---------- boot ----------
   async function boot() {
     state.athletesReady = initAthletes().catch(athletesFallback); // ไม่รอ: โหลดรายชื่อนักกีฬาขนานกับโหลดโมเดล (เสร็จแล้ววาดเองและเรียก updateStart)
     $("appVer").textContent = APP_VERSION;
+    initDiag();
     initAccount();
     if (!PaddleBLE.isSupported()) {
       setConn(NO_BLE_MSG, "off");

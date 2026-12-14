@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ไม้ปิงปองอัจฉริยะ (ต้นแบบ)</title>
+<title>Smart Paddle (ต้นแบบ)</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f2f3f6">
 <link rel="icon" href="icons/icon-192.png">
@@ -46,7 +46,7 @@
   <div class="topbar-row">
     <p class="brand">
       <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M25 25l9 9" stroke="var(--muted)" stroke-width="6" stroke-linecap="round"/><circle cx="17" cy="17" r="13" fill="var(--accent)"/><circle cx="34.5" cy="6.5" r="4" fill="var(--text)"/></svg>
-      <span>ไม้ปิงปอง<b>อัจฉริยะ</b></span>
+      <span>Smart <b>Paddle</b></span>
     </p>
     <div class="topbar-tools">
       <p id="battChip" class="batt" data-level="unknown" role="img" aria-label="แบตไม้ ไม่ทราบ">
@@ -107,7 +107,7 @@
         <button class="skill-pick" type="button" data-tech="topspin" aria-pressed="false">
           <span class="plate"><img src="img/tech_topspin.svg" alt="" width="240" height="160"></span>
           <span class="skill-body">
-            <span class="skill-name">ท็อปสปิน<small>ปัดขึ้น</small></span>
+            <span class="skill-name">ท็อปสปิน (Topspin)<small>ปัดขึ้น</small></span>
             <span class="skill-desc">ปัดไม้จากล่างขึ้นบน ให้ลูกหมุนไปข้างหน้า</span>
           </span>
         </button>
@@ -156,7 +156,7 @@
     <section id="readyPanel" class="card ready" aria-labelledby="readyName" hidden>
       <span class="plate plate-lg"><img id="readyImg" src="img/tech_topspin.svg" alt="" width="240" height="160"></span>
       <div class="ready-body">
-        <h2 class="ready-title"><span class="ready-pre">พร้อมฝึก</span><span id="readyName" class="tech-chip">ท็อปสปิน</span></h2>
+        <h2 class="ready-title"><span class="ready-pre">พร้อมฝึก</span><span id="readyName" class="tech-chip">ท็อปสปิน (Topspin)</span></h2>
         <p id="readyTip" class="ready-tip">ปัดไม้จากล่างขึ้นบน ให้ลูกหมุนไปข้างหน้า</p>
         <div id="readyClips" class="clips" hidden>
           <h3 class="clips-head">คลิปตัวอย่าง</h3>
@@ -176,7 +176,7 @@
 <!-- หน้าจอ 2: กำลังฝึก (app.js ตั้ง --c เป็นสีประจำท่าบน section นี้) -->
 <section id="scrPractice" class="screen" aria-labelledby="pTechName" hidden>
   <div class="session-head">
-    <h1 id="pTechName" class="screen-title tech-chip">ท็อปสปิน</h1>
+    <h1 id="pTechName" class="screen-title tech-chip">ท็อปสปิน (Topspin)</h1>
     <p class="muted">กำลังฝึก</p>
   </div>
 
@@ -210,12 +210,12 @@
         <!-- app.js ใส่ <span class="bar" style="--v:72"></span> ต่อหนึ่งสวิง (--v = 0–100), เพิ่ม class "bar-ok" เมื่อถูกท่า -->
         <div id="barRow" class="bars bars-live" aria-hidden="true"></div>
         <div class="swings-foot">
-          <p class="legend"><span><i></i>ถูกท่า</span><span><i class="miss"></i>ยังไม่ใช่ท่า</span></p>
+          <p class="legend"><span><i></i>ถูกท่า</span><span><i class="miss"></i>ไม่ตรงท่าที่เลือก</span></p>
           <span class="muted">ล่าสุดอยู่ขวาสุด</span>
         </div>
         <dl class="last">
           <div><dt>ระบบเห็นเป็น</dt><dd id="lastTech">-</dd></div>
-          <div><dt>แรง</dt><dd id="lastPower">-</dd></div>
+          <div><dt>ความเร็วสะบัด</dt><dd id="lastPower">-</dd></div>
         </dl>
       </section>
 
@@ -271,11 +271,11 @@
         <div class="breakdown-wrap">
           <dl class="breakdown">
             <div class="metric metric-hit"><dt>ถูกท่า</dt><dd id="sCorrect" class="num">0/0</dd></div>
-            <div class="metric"><dt>ท่า</dt><dd id="sForm" class="num">-</dd></div>
-            <div class="metric"><dt>สม่ำเสมอ</dt><dd id="sCons" class="num">-</dd></div>
-            <div class="metric"><dt>แรงเฉลี่ย</dt><dd id="sPower" class="num">-</dd></div>
+            <div class="metric"><dt>ความเหมือนท่า</dt><dd id="sForm" class="num">-</dd></div>
+            <div class="metric"><dt>ความสม่ำเสมอ</dt><dd id="sCons" class="num">-</dd></div>
+            <div class="metric"><dt>ความเร็วสะบัดเฉลี่ย</dt><dd id="sPower" class="num">-</dd></div>
           </dl>
-          <p class="formula">คะแนนรวม = ท่า 70% + สม่ำเสมอ 30% · แรงแสดงให้ดูเฉยๆ</p>
+          <p class="formula">คะแนนรวม = ความเหมือนท่า 70% + ความสม่ำเสมอ 30% · ความเร็วสะบัดแสดงให้ดูเฉยๆ</p>
         </div>
         </div>
       </section>
@@ -298,11 +298,11 @@
     <div>
       <section class="card" aria-labelledby="hBars">
         <div class="card-head">
-          <h2 id="hBars">คะแนนท่ารายสวิง</h2>
+          <h2 id="hBars">ความเหมือนท่าแต่ละสวิง</h2>
           <span class="muted">เรียงจากแรกไปล่าสุด</span>
         </div>
         <div id="sBars" class="bars bars-summary"></div>
-        <p class="legend legend-foot"><span><i></i>ถูกท่า</span><span><i class="miss"></i>ยังไม่ใช่ท่า</span></p>
+        <p class="legend legend-foot"><span><i></i>ถูกท่า</span><span><i class="miss"></i>ไม่ตรงท่าที่เลือก</span></p>
       </section>
 
       <nav class="actions" aria-label="ทำต่อ">
@@ -475,13 +475,30 @@
         <div><dt>รุ่นโมเดล</dt><dd id="modelVer">-</dd></div>
         <div><dt>การปรับแกน</dt><dd id="calStatus">กำลังโหลด...</dd></div>
         <div><dt>อัตราข้อมูล</dt><dd><span id="sysRate">0</span> ตัวอย่าง/วินาที</dd></div>
-        <div><dt>ข้อมูลที่หายระหว่างส่ง</dt><dd><span id="lost">0</span> แถว</dd></div>
+        <div><dt>สวิงที่หายระหว่างส่ง</dt><dd><span id="lost">0</span> ครั้ง</dd></div>
         <div><dt>การเคลื่อนไหวที่ไม่นับ</dt><dd><span id="sysIgnored">0</span> ครั้ง</dd></div>
         <div><dt>แรงดันแบตไม้</dt><dd id="sysBatt">-</dd></div>
         <div><dt>เวลาทายบนบอร์ด</dt><dd id="sysInfer">-</dd></div>
         <div><dt>หน่วยความจำบอร์ด</dt><dd id="sysHeap">-</dd></div>
       </dl>
       <p class="small">การปรับแกน: ระบบหมุนแกนเซนเซอร์ให้ตรงกับข้อมูลที่ใช้สอนโมเดล ถ้าสถานะเป็น "ไม่แน่นอน" แปลว่าตรวจแล้วแต่ผลยังไม่ชัดเจนนัก ระบบอาจทายท่าพลาดได้บ้าง</p>
+      <details id="diagDetails" class="diag">
+        <summary>วินิจฉัยการเชื่อมต่อ (ใช้เมื่อข้อมูลหยุดเข้า)</summary>
+        <p id="diagVerdict" class="diag-verdict" data-state="off" role="status">ยังไม่ได้เชื่อมต่อ</p>
+        <dl class="sys">
+          <div><dt>เชื่อมต่อมาแล้ว</dt><dd id="diagLinkAge">-</dd></div>
+          <div><dt>ได้รับสถานะจากบอร์ดล่าสุด</dt><dd id="diagSinceInfo">-</dd></div>
+          <div><dt>ได้รับสวิงล่าสุด</dt><dd id="diagSinceStroke">-</dd></div>
+          <div><dt>สวิง: เว็บรับ / บอร์ดนับ</dt><dd id="diagStrokes">-</dd></div>
+          <div><dt>ขนาดแพ็กเก็ต (MTU)</dt><dd id="diagMtu">-</dd></div>
+        </dl>
+        <textarea id="diagLog" class="diag-log" rows="9" readonly spellcheck="false" aria-label="บันทึกการเชื่อมต่อ"></textarea>
+        <div class="btn-row">
+          <button type="button" class="btn btn-soft btn-sm" id="btnDiagCopy">คัดลอกบันทึก</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btnDiagClear">ล้างบันทึก</button>
+        </div>
+        <p class="small">ถ้าข้อมูลหยุดเข้า ให้เปิดแผงนี้ก่อนกดรีเฟรช: ถ้า "ได้รับสถานะจากบอร์ดล่าสุด" เกิน 12 วินาที แปลว่าลิงก์บลูทูธค้าง ถ้ายังขึ้นปกติแต่ตัวเลขสวิงเว็บรับน้อยกว่าบอร์ดนับ แปลว่าสวิงหายระหว่างส่ง บันทึกยังอยู่หลังรีเฟรช กด "คัดลอกบันทึก" แล้วส่งมาให้ดูได้</p>
+      </details>
       <p id="levelNote" class="small" hidden></p>
       <p class="small">การเคลื่อนไหวที่ไม่นับ คือการขยับไม้ที่เบาเกินกว่าจะเป็นการตีจริง เช่น ถือไม้หรือหมุนไม้ในมือ</p>
     </section>
@@ -490,11 +507,11 @@
       <h3>คะแนนคิดอย่างไร</h3>
       <ul class="explain">
         <li><strong>70% มาจากความเหมือนท่า</strong> โมเดลดูข้อมูลเซนเซอร์ของแต่ละสวิง แล้วบอกว่าเหมือนท่าที่เลือกแค่ไหน</li>
-        <li><strong>30% มาจากความสม่ำเสมอ</strong> ดูว่าความเร็วไม้ของแต่ละครั้งใกล้เคียงกันแค่ไหน ต้องตีอย่างน้อย 3 ครั้งจึงเริ่มคิดส่วนนี้</li>
-        <li><strong>คะแนนสด</strong> คิดจากการตี 5 ครั้งล่าสุด ถ้าตีดีขึ้นคะแนนจะขึ้น ถ้าเท่าเดิมคะแนนจะคงที่</li>
-        <li><strong>คะแนนรวม</strong> คิดจากทุกครั้งที่ตีในรอบนั้น ส่วนแรงแสดงให้ดูเฉยๆ ไม่นำมาคิดคะแนน</li>
+        <li><strong>30% มาจากความสม่ำเสมอ</strong> ดูว่าความเร็วไม้ของแต่ละสวิงใกล้เคียงกันแค่ไหน ต้องตีอย่างน้อย 3 สวิงจึงเริ่มคิดส่วนนี้</li>
+        <li><strong>คะแนนสด</strong> คิดจาก 5 สวิงล่าสุด ถ้าตีดีขึ้นคะแนนจะขึ้น ถ้าเท่าเดิมคะแนนจะคงที่</li>
+        <li><strong>คะแนนรวม</strong> คิดจากทุกสวิงในรอบนั้น ส่วนความเร็วสะบัดแสดงให้ดูเฉยๆ ไม่นำมาคิดคะแนน</li>
         <li><strong>ถูกท่า</strong> คือสวิงที่โมเดลทายว่าเป็นท่าที่เลือกมากที่สุด และมั่นใจอย่างน้อย 45%</li>
-        <li><strong>ลูกศรข้างคะแนนสด</strong> ▲ คือคะแนนสดขึ้น ▼ คือลดลง ● คือใกล้เดิม เทียบกับตอนก่อนตี 5 ครั้งล่าสุด ต้องต่างกันอย่างน้อย 5 คะแนนจึงขึ้นหรือลง และเริ่มเทียบเมื่อตีไปแล้วอย่างน้อย 8 ครั้ง</li>
+        <li><strong>ลูกศรข้างคะแนนสด</strong> ▲ คือคะแนนสดขึ้น ▼ คือลดลง ● คือใกล้เดิม เทียบกับตอนก่อน 5 สวิงล่าสุด ต้องต่างกันอย่างน้อย 5 คะแนนจึงขึ้นหรือลง และเริ่มเทียบเมื่อตีไปแล้วอย่างน้อย 8 สวิง</li>
         <li>ทุกคะแนนคำนวณจากข้อมูลเซนเซอร์จริง ไม่ได้สุ่ม</li>
         <li>ความแม่นยำของโมเดลทดสอบกับผู้ตีคนเดียว (p2) ผู้ตีคนอื่นอาจได้คะแนนต่ำกว่า คะแนนนี้บอกว่า "เหมือนท่าที่เลือกแค่ไหน" ไม่ใช่คำตัดสินว่าถูกตามหลักวิชา</li>
       </ul>
@@ -544,6 +561,7 @@
 </div>
 
 <script src="ble.js"></script>
+<script src="diag.js"></script>
 <script src="coach.js"></script>
 <script src="practice.js"></script>
 <script src="sound.js"></script>
