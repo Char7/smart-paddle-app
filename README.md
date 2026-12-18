@@ -2,11 +2,15 @@
 
 เว็บแอปบนมือถือหรือคอมพิวเตอร์ที่เชื่อมต่อกับไม้ปิงปองอัจฉริยะ (บอร์ด M5Stack StickS3) ผ่าน Web Bluetooth เพื่อฝึกตีทีละท่า แสดงคะแนนสด สรุปผลเป็นข้อความและเสียงภาษาไทย และเก็บประวัติของนักกีฬาในเครื่อง
 
-## คลิปสาธิตการใช้งาน
+<h1 align="center">คลิปสาธิตการใช้งาน</h1>
 
-[![คลิปสาธิตไม้ปิงปองอัจฉริยะ (คลิกเพื่อดูบน YouTube)](https://img.youtube.com/vi/LERaa3e0SGc/hqdefault.jpg)](https://www.youtube.com/watch?v=LERaa3e0SGc)
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=LERaa3e0SGc">
+    <img src="images/demo-poster.webp" alt="คลิปสาธิตไม้ปิงปองอัจฉริยะ (คลิกเพื่อดูบน YouTube)" width="720">
+  </a>
+</p>
 
-▶️ คลิกที่ภาพเพื่อดูคลิป หรือเปิดลิงก์: https://www.youtube.com/watch?v=LERaa3e0SGc
+<p align="center"><b>▶️ <a href="https://www.youtube.com/watch?v=LERaa3e0SGc">คลิกที่ภาพนี้เพื่อดูคลิปบน YouTube</a></b></p>
 
 ## ภาพรวม
 
